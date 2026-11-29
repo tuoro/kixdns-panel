@@ -1222,6 +1222,14 @@ async fn already_applied(state: &AppState, id: i64) -> AppResult<ConfigApplyResp
     })
 }
 
+/// 删了版本以后在后台清掉只有它们在用的数据文件：不拖慢这次删除，等这次请求放开配置锁再读保留的版本
+/// After versions are deleted, the data files only they used are removed in the background: the delete is not slowed
+/// down, and the retained versions are read once this request lets go of the config lock
+fn spawn_clean_up_after_delete(state: &AppState) {
+    let state = state.clone();
+    tokio::spawn(async move { geo::clean_up_unreferenced(&state, "删除配置版本后").await });
+}
+
 async fn delete_config_version(
     State(state): State<AppState>,
     Path(id): Path<i64>,
@@ -1237,6 +1245,7 @@ async fn delete_config_version(
         .delete_version(id, &request.expected_sha256)
         .await
         .map_err(map_config_error)?;
+    spawn_clean_up_after_delete(&state);
     state
         .database
         .audit(
@@ -1264,6 +1273,7 @@ async fn delete_config_versions(
         .delete_versions(request.ids, &request.expected_sha256)
         .await
         .map_err(map_config_error)?;
+    spawn_clean_up_after_delete(&state);
     state
         .database
         .audit(
@@ -1492,6 +1502,8 @@ async fn rollback_config(
         .save(
             previous_content,
             failed_sha256,
+            // 和定时更新的版本一起只留最近几个（见 `db.rs` 的 `SCHEDULED_VERSION`） / Kept, like the scheduled updates'
+            // versions, only as the latest few (see `SCHEDULED_VERSION` in `db.rs`)
             "应用失败，自动退回上一版".to_owned(),
             actor.to_owned(),
         )
@@ -1932,9 +1944,12 @@ fn spawn_update_scheduler(state: AppState) {
         let start = tokio::time::Instant::now() + std::time::Duration::from_mins(1);
         let mut ticker = tokio::time::interval_at(start, std::time::Duration::from_mins(15));
         ticker.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
+        ticker.tick().await;
+        // 第一轮以前先清一次旧数据文件 / Old data files are cleaned up once before the first round
+        geo::clean_up_unreferenced(&state, "面板启动后").await;
         loop {
-            ticker.tick().await;
             run_due_schedules(&state, unix_timestamp()).await;
+            ticker.tick().await;
         }
     });
 }

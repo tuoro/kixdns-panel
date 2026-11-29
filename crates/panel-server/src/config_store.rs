@@ -418,8 +418,10 @@ impl ConfigStore {
         Ok(SaveResult { version_id, sha256 })
     }
 
+    /// 列出保留着的全部版本：用户自己的最多 100 个，定时更新的另有几个 / Lists every version kept: up to 100 of the user's
+    /// own, plus a few from scheduled updates
     pub async fn versions(&self) -> anyhow::Result<Vec<ConfigVersionSummary>> {
-        self.database.list_config_versions(100).await
+        self.database.list_config_versions(200).await
     }
 
     pub async fn retained_contents(&self) -> Result<Vec<Value>, ConfigError> {

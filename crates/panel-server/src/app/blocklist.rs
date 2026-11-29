@@ -178,6 +178,8 @@ pub(super) async fn apply_scheduled_blocklist_update(state: &AppState) -> anyhow
                 state,
                 &SystemConfigWrite {
                     subject: "新的拦截列表",
+                    // 备注以「定时更新」开头：历史里这种版本只留最近几个（见 `db.rs` 的 `SCHEDULED_VERSION`） / The note
+                    // starts 定时更新: the history keeps only the latest few of these (see `SCHEDULED_VERSION` in `db.rs`)
                     message: "定时更新拦截列表",
                     audit_action: "config.blocklists.schedule.apply",
                     audit_note: None,

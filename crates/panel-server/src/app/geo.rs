@@ -510,13 +510,36 @@ pub(super) async fn clean_up_after_update(
     retained: &[serde_json::Value],
     what: &str,
 ) {
+    clean_up_old_files(state, retained, &format!("{what}定时更新后")).await;
+}
+
+/// 删了历史版本以后、面板启动以后清掉不再被引用的旧文件：版本删了，只有它在用的数据文件就用不到了；启动时清一次，
+/// 升级以前攒下的（以前定时更新的版本和用户的一起算、留得多）和上次没清成的也清掉。保留的版本在配置锁里读，清理在锁外做，
+/// 和 [`clean_up_after_update`] 一样。
+/// Removes old files nothing references after versions are deleted and after the panel starts: once a version is gone,
+/// the data files only it used are no longer needed; the clean-up at start also clears what piled up before an upgrade
+/// (scheduled updates' versions used to count with the user's and many were kept) and what a previous run failed to
+/// remove. The retained versions are read under the config lock and the cleanup runs outside it, as in
+/// [`clean_up_after_update`].
+pub(super) async fn clean_up_unreferenced(state: &AppState, when: &str) {
+    let retained = {
+        let _apply_guard = state.config_apply_lock.lock().await;
+        state.config.retained_contents().await
+    };
+    match retained {
+        Ok(retained) => clean_up_old_files(state, &retained, when).await,
+        Err(error) => tracing::warn!(error = ?error, "{when}清理旧文件失败"),
+    }
+}
+
+async fn clean_up_old_files(state: &AppState, retained: &[serde_json::Value], when: &str) {
     match state.blocklists.cleanup(retained).await {
         Ok(result) => tracing::info!(
             removed_files = result.removed_files,
             reclaimed_bytes = result.reclaimed_bytes,
-            "{what}定时更新后清理未引用的旧文件"
+            "{when}清理未引用的旧文件"
         ),
-        Err(error) => tracing::warn!(error = ?error, "{what}定时更新后清理旧文件失败"),
+        Err(error) => tracing::warn!(error = ?error, "{when}清理旧文件失败"),
     }
 }
 
@@ -539,6 +562,8 @@ pub(super) async fn apply_synced_geo_data(
             state,
             &SystemConfigWrite {
                 subject: "新的 Geo 数据",
+                // 备注以「定时更新」开头：历史里这种版本只留最近几个（见 `db.rs` 的 `SCHEDULED_VERSION`） / The note
+                // starts 定时更新: the history keeps only the latest few of these (see `SCHEDULED_VERSION` in `db.rs`)
                 message: "定时更新 Geo 数据",
                 audit_action: "config.geo_data.schedule.apply",
                 audit_note: None,

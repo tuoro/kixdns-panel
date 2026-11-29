@@ -9,6 +9,19 @@ use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
 use serde::Serialize;
 
 const MAX_CONFIG_VERSIONS: i64 = 100;
+/// 定时更新 Geo 数据、拦截列表存的版本另外只留最近这么多：上游几乎每天都变，和用户自己的版本一起算的话，没几十天就把用户
+/// 的版本挤出历史；每一版还留着它用的那份数据文件，留得越多，磁盘上的旧文件越多
+/// The versions scheduled Geo data and blocklist updates store keep only this many of their own: upstreams change
+/// almost daily, and counted with the user's own versions they would push those out of the history within weeks; each
+/// version also keeps the data files it uses, so the more kept, the more old files on disk
+const MAX_SCHEDULED_CONFIG_VERSIONS: i64 = 5;
+/// 定时更新留下的版本：面板自己存的（`system`），备注以「定时更新」开头（`app/geo.rs`、`app/blocklist.rs`，`KixDNS` 没运行时
+/// 后面再接「（待 `KixDNS` 启动）」），或者面板自己的改动没被接受、退回上一版的那一版（`app.rs` 的 `rollback_config`）
+/// The versions scheduled updates leave: stored by the panel itself (`system`) with a note starting 定时更新 (`app/geo.rs`,
+/// `app/blocklist.rs`, followed by `（待 KixDNS 启动）` while `KixDNS` is not running), or the rollback stored when a
+/// change the panel made on its own was refused (`rollback_config` in `app.rs`)
+const SCHEDULED_VERSION: &str =
+    "(actor = 'system' AND (message GLOB '定时更新*' OR message = '应用失败，自动退回上一版'))";
 const MAX_AUDIT_EVENTS: i64 = 10_000;
 const CURRENT_SCHEMA_VERSION: i64 = 6;
 /// 采样保留 25 小时：比 24 小时的展示窗口多留一格，
@@ -1016,15 +1029,27 @@ fn database_directory(path: &Path) -> &Path {
         .unwrap_or_else(|| Path::new("."))
 }
 
+/// 定时更新留下的版本只留最近 [`MAX_SCHEDULED_CONFIG_VERSIONS`] 个，其余的（用户自己的、导入的）留最近
+/// [`MAX_CONFIG_VERSIONS`] 个，两边各算各的。在等的版本（待应用、没有生效的）不删。
+/// The versions scheduled updates leave keep the latest [`MAX_SCHEDULED_CONFIG_VERSIONS`] and the rest (the user's own,
+/// imports) the latest [`MAX_CONFIG_VERSIONS`], each counted on its own. The version waiting (pending or refused) stays.
 fn prune_config_versions(connection: &Connection) -> rusqlite::Result<()> {
-    connection.execute(
-        "DELETE FROM config_versions
-         WHERE id <= COALESCE((
-             SELECT id FROM config_versions ORDER BY id DESC LIMIT 1 OFFSET ?1
-         ), 0)
-         AND COALESCE(apply_state, 'applied') != ?2",
-        params![MAX_CONFIG_VERSIONS, CONFIG_APPLY_PENDING],
-    )?;
+    for (which, keep) in [
+        (SCHEDULED_VERSION.to_owned(), MAX_SCHEDULED_CONFIG_VERSIONS),
+        (format!("NOT {SCHEDULED_VERSION}"), MAX_CONFIG_VERSIONS),
+    ] {
+        connection.execute(
+            &format!(
+                "DELETE FROM config_versions
+                 WHERE {which}
+                 AND id <= COALESCE((
+                     SELECT id FROM config_versions WHERE {which} ORDER BY id DESC LIMIT 1 OFFSET ?1
+                 ), 0)
+                 AND COALESCE(apply_state, 'applied') NOT IN (?2, ?3)"
+            ),
+            params![keep, CONFIG_APPLY_PENDING, CONFIG_APPLY_FAILED],
+        )?;
+    }
     Ok(())
 }
 
@@ -1130,6 +1155,8 @@ mod tests {
                 "CREATE TABLE config_versions (
                      id INTEGER PRIMARY KEY,
                      value TEXT,
+                     actor TEXT NOT NULL DEFAULT 'admin',
+                     message TEXT NOT NULL DEFAULT '',
                      apply_state TEXT NOT NULL DEFAULT 'applied'
                  );\
                  CREATE TABLE audit_events (id INTEGER PRIMARY KEY, value TEXT);",
@@ -1168,6 +1195,72 @@ mod tests {
             .unwrap();
         assert_eq!(config_range, (MAX_CONFIG_VERSIONS, 6));
         assert_eq!(audit_range, (MAX_AUDIT_EVENTS, 6));
+    }
+
+    /// 定时更新的版本只留最近 5 个，不占用户自己那 100 个的名额；在等的版本不删
+    /// Scheduled updates' versions keep only their latest 5 and take none of the 100 places of the user's own; the
+    /// version waiting stays
+    #[tokio::test]
+    async fn scheduled_versions_are_kept_apart_from_the_users_own() {
+        let directory = tempdir().unwrap();
+        let database = Database::open(directory.path().join("panel.db"))
+            .await
+            .unwrap();
+        let store = |message: &str, actor: &str| {
+            let database = database.clone();
+            let (message, actor) = (message.to_owned(), actor.to_owned());
+            async move {
+                database
+                    .store_config_version("s".repeat(64), "{}".to_owned(), message, actor, 1)
+                    .await
+                    .unwrap()
+            }
+        };
+        let imported = store("导入启动时配置", "system").await;
+        let seeded = store("导入内置 GeoSite", "system").await;
+        let mut users = Vec::new();
+        let mut scheduled = Vec::new();
+        for round in 0..MAX_CONFIG_VERSIONS {
+            users.push(store(&format!("第 {round} 次修改"), "admin").await);
+            if round % 10 == 0 {
+                for message in [
+                    "定时更新 Geo 数据",
+                    "定时更新拦截列表",
+                    "应用失败，自动退回上一版",
+                ] {
+                    scheduled.push(store(message, "system").await);
+                }
+            }
+        }
+        // KixDNS 没运行时定时更新存成待应用的：它在等，不删 / A scheduled update stored as pending while KixDNS is not
+        // running is waiting and stays
+        let waiting = database
+            .store_pending_config_version(
+                "p".repeat(64),
+                "{}".to_owned(),
+                "定时更新拦截列表（待 KixDNS 启动）".to_owned(),
+                "system".to_owned(),
+                2,
+                None,
+            )
+            .await
+            .unwrap();
+        // 用户把备注写成「定时更新」开头的也是用户的 / A note of the user's starting 定时更新 is still the user's
+        let users_own = store("定时更新前先备份", "admin").await;
+
+        let kept = database
+            .list_config_versions(200)
+            .await
+            .unwrap()
+            .into_iter()
+            .map(|version| version.id)
+            .collect::<Vec<_>>();
+        let mut expected = vec![users_own, waiting];
+        expected.extend(scheduled.iter().rev().take(4));
+        expected.extend(users.iter().rev().take(99));
+        expected.sort_unstable_by(|a, b| b.cmp(a));
+        assert_eq!(kept, expected);
+        assert!(!kept.contains(&imported) && !kept.contains(&seeded));
     }
 
     #[tokio::test]
