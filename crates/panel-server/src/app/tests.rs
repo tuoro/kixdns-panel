@@ -1153,6 +1153,87 @@ async fn scheduled_geo_update_removes_unreferenced_files_and_keeps_rollback_targ
     assert!(!orphan.exists(), "配置未变的定时更新也应清理未引用的旧文件");
 }
 
+/// 定时更新天天都换新文件：历史里它存的版本只留最近 5 个，挤出去的版本用的旧文件当场清掉；用户自己的版本不被挤掉，
+/// 删了它以后它用的文件也清掉
+/// Scheduled updates swap in new files day after day: the history keeps only the latest 5 of their versions, and the old
+/// files of the versions pushed out go at once; the user's own version is not pushed out, and once it is deleted its
+/// files go too
+#[tokio::test]
+async fn scheduled_updates_keep_their_latest_versions_and_the_files_of_the_rest_go() {
+    let directory = tempdir().unwrap();
+    let root = directory.path().join("geo");
+    std::fs::create_dir(&root).unwrap();
+    let root = std::fs::canonicalize(root).unwrap();
+    let files = (0..8)
+        .map(|day: u8| {
+            root.join(format!(
+                "geoip-mmdb-{}.mmdb",
+                char::from(b'0' + day).to_string().repeat(64)
+            ))
+            .to_string_lossy()
+            .into_owned()
+        })
+        .collect::<Vec<_>>();
+    std::fs::write(&files[0], b"geo").unwrap();
+    write_settings(
+        &directory,
+        &serde_json::json!({ "geoip_db_path": files[0] }),
+    );
+    let state = test_state(&directory).await;
+    let _kixdns = start_fake_kixdns_refusing(directory.path(), "never-in-the-config", None);
+
+    for day in 1..files.len() {
+        // 每天先下载好新的一份，再换进配置 / Each day the new copy is downloaded first, then swapped into the config
+        std::fs::write(&files[day], b"geo").unwrap();
+        super::geo::apply_synced_geo_data(
+            &state,
+            &geo_manifest(Some(&files[day - 1]), None, &[]),
+            &geo_manifest(Some(&files[day]), None, &[]),
+        )
+        .await
+        .unwrap();
+    }
+
+    let versions = state.config.versions().await.unwrap();
+    let notes = versions
+        .iter()
+        .map(|version| version.message.as_str())
+        .collect::<Vec<_>>();
+    assert_eq!(
+        notes,
+        [
+            "定时更新 Geo 数据",
+            "定时更新 Geo 数据",
+            "定时更新 Geo 数据",
+            "定时更新 Geo 数据",
+            "定时更新 Geo 数据",
+            "导入启动时配置",
+        ]
+    );
+    let gone = |day: usize| !std::path::Path::new(&files[day]).exists();
+    let missing = (0..files.len())
+        .filter(|day| gone(*day))
+        .collect::<Vec<_>>();
+    assert_eq!(
+        missing,
+        [1, 2],
+        "挤出去的定时更新版本用的文件当场清掉，留着的版本用的都在"
+    );
+
+    let imported = versions.last().unwrap().id;
+    let desired = state.config.desired().await.unwrap();
+    state
+        .config
+        .delete_versions(vec![imported], &desired.sha256)
+        .await
+        .unwrap();
+    super::geo::clean_up_unreferenced(&state, "删除配置版本后").await;
+    let missing = (0..files.len())
+        .filter(|day| gone(*day))
+        .collect::<Vec<_>>();
+    assert_eq!(missing, [0, 1, 2], "删了版本，只有它用的文件跟着清掉");
+}
+
 /// 面板自己下载进测试目录的几份 Geo 文件（按摘要起名，和真的一样认得出是面板的）：更新前、更新后各一套，外加一份更早的和
 /// 一份 `KixDNS` 不接受的
 /// Geo files the panel itself downloaded into the test's directory (named by digest, so they read as the panel's as
