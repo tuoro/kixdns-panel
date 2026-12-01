@@ -25,6 +25,14 @@ WAN_ADDRESS=${SUBNET}.2
 HOST_ADDRESS=${SUBNET}.1
 WORK="$(mktemp -d)"
 SERVER_PID=""
+# 容器里的一条命令最多等这么久。正常最慢的是装包：面板起不来时 install.sh 等 90 秒再放回旧的，也在两分钟内
+# How long one command inside the container may take. The slowest normal one is an install: when the panel does not come
+# up, install.sh waits 90 seconds before putting the old one back, still within two minutes
+OWRT_TIMEOUT=${OWRT_TIMEOUT:-180}
+# 原来的标准错误另存在 3 号：wait_until 把检查的输出丢掉了，检查卡住时的现场照样要打出来
+# The original stderr is kept on descriptor 3: wait_until throws a check's output away, and what a stuck check leaves
+# must still be shown
+exec 3>&2
 
 log() { printf '\n==> %s\n' "$*"; }
 fail() {
@@ -53,8 +61,33 @@ cleanup() {
 }
 trap cleanup EXIT
 
-# 在容器里跑一段 sh / Run a piece of sh inside the container
-owrt() { docker exec "${NAME}" sh -c "$1"; }
+# 容器里的命令到点没有返回：先看卡住的进程还在不在容器里，再判失败，收尾时照常打容器里的日志。docker top 在宿主机上看，
+# 不经 docker exec，docker exec 本身卡住时也看得到。以前只能等任务到 15 分钟上限被取消，收尾来不及跑，什么也没留下
+# A command in the container did not return in time: see whether the stuck process is still in the container, then fail,
+# and cleanup dumps the container's logs as usual. docker top looks from the host without docker exec, so it works even
+# when docker exec itself is stuck. Before, the job ran into its 15 minute limit and was cancelled before cleanup could
+# run, leaving nothing behind
+hung() {
+  exec 2>&3
+  printf '::error::容器里的命令 %s 秒没有返回：%s\n' "${OWRT_TIMEOUT}" "$1" >&2
+  printf '\n---- 容器里的进程 / processes in the container ----\n' >&2
+  timeout 20 docker top "${NAME}" -eo pid,ppid,stat,etime,args >&2 ||
+    printf '（没有打完 / did not finish: exit %s）\n' "$?" >&2
+  exit 1
+}
+
+# 在容器里跑一段 sh，最多 OWRT_TIMEOUT 秒 / Run a piece of sh inside the container, for at most OWRT_TIMEOUT seconds
+owrt() {
+  local status=0 started=${SECONDS}
+  timeout -k 10 "${OWRT_TIMEOUT}" docker exec "${NAME}" sh -c "$1" || status=$?
+  # 124 是 timeout 到点停下了它，137 是停不下来又强杀；命令自己也可能回 137（因为内存被杀），所以还要看用了多久
+  # 124 means timeout stopped it when time was up, 137 that it had to kill it; the command may return 137 itself (killed
+  # for memory), so the time taken decides
+  if ((status == 124 || status == 137)) && ((SECONDS - started >= OWRT_TIMEOUT)); then
+    hung "$1"
+  fi
+  return "${status}"
+}
 
 # 等到条件成立，最多这么多秒 / Wait until the condition holds, for at most this many seconds
 wait_until() {
@@ -153,7 +186,7 @@ UCI
   owrt "mkdir -p /root/package && tar -xzf /root/package.tar.gz -C /root/package && cd /root/package/${package_name} && sh install.sh"
   owrt 'for s in kixdns-panel kixdns-panel-helper; do ubus call service list "{\"name\":\"$s\"}" | grep -q "\"running\": true" || exit 1; done'
   local version
-  version="$(curl -sS "http://${PANEL}/api/v1/health" | sed -n 's/.*"version":"\([^"]*\)".*/\1/p')"
+  version="$(curl -sS --max-time 10 "http://${PANEL}/api/v1/health" | sed -n 's/.*"version":"\([^"]*\)".*/\1/p')"
   [[ -n ${version} ]] || fail "面板没有答出健康检查"
   printf '面板 %s 已就绪\n' "${version}"
   owrt '[ ! -e /etc/rc.d/S95kixdns ] && grep -q "\[::\]:53" /etc/kixdns/pipeline.json' || fail "新装时内核不该开机自启，默认配置要听 [::]:53"
@@ -161,7 +194,7 @@ UCI
   log "初始化管理员、登录"
   local password
   password="$(head -c 18 /dev/urandom | base64 | tr -d '/+=')"
-  curl -sS -c "${WORK}/cookies" -H 'content-type: application/json' \
+  curl -sS --max-time 10 -c "${WORK}/cookies" -H 'content-type: application/json' \
     --data "{\"username\":\"admin\",\"password\":\"${password}\"}" "http://${PANEL}/api/v1/setup" >/dev/null
   [[ $(status_of "$(api GET /auth/session)") == 200 ]] || fail "初始化以后没有登录上"
 
@@ -205,7 +238,7 @@ UCI
 {"tag_name":"v${version}","assets":[{"id":7,"name":"${package_name}.tar.gz","state":"uploaded","size":${size},
 "digest":"sha256:${digest}","browser_download_url":"http://${gateway}:8765/download/v${version}/${package_name}.tar.gz"}]}
 JSON
-  (cd "${WORK}/release" && exec python3 -m http.server 8765 --bind 0.0.0.0) >/dev/null 2>&1 &
+  (cd "${WORK}/release" && exec python3 -m http.server 8765 --bind 0.0.0.0) >/dev/null 2>&1 3>&- &
   SERVER_PID=$!
   owrt "sed -i -e 's|^RELEASE_API=.*|RELEASE_API=\"http://${gateway}:8765/release.json\"|' \
     -e 's|^DOWNLOAD_PREFIX=.*|DOWNLOAD_PREFIX=\"http://${gateway}:8765/download\"|' \
@@ -215,14 +248,14 @@ JSON
   wait_until 120 "在线更新完成" owrt 'grep -q "\"complete\"" /var/lib/kixdns-panel-update/status.json'
   owrt 'cat /var/lib/kixdns-panel-update/status.json; echo'
   owrt "grep -q '^KIXDNS_PANEL_INSTALLED_RELEASE=v${version}$' /etc/kixdns-panel/panel.env" || fail "panel.env 没有记下 v${version}"
-  wait_until 30 "更新后面板健康" curl -sSf "http://${PANEL}/api/v1/health"
+  wait_until 30 "更新后面板健康" curl -sSf --max-time 10 "http://${PANEL}/api/v1/health"
 
   log "装到一半失败：整个放回原来的面板"
   owrt "cd /root/package/${package_name} && sed -i 's|command /usr/bin/kixdns-panel-server|command /usr/bin/kixdns-panel-server-missing|' init/kixdns-panel.init"
   if owrt "cd /root/package/${package_name} && PANEL_WAIT_SECONDS=20 sh install.sh --panel-only-update"; then
     fail "坏的包装上了"
   fi
-  wait_until 30 "放回以后面板健康" curl -sSf "http://${PANEL}/api/v1/health"
+  wait_until 30 "放回以后面板健康" curl -sSf --max-time 10 "http://${PANEL}/api/v1/health"
   owrt 'grep -q "command /usr/bin/kixdns-panel-server$" /etc/init.d/kixdns-panel' || fail "init 脚本没有放回"
 
   log "卸载：配置和数据留着，重装接上"
@@ -234,7 +267,7 @@ JSON
   owrt '! ls /usr/bin/kixdns* /etc/init.d/kixdns* /etc/rc.d/*kixdns* 2>/dev/null && [ -f /etc/kixdns-panel/panel.db ]' ||
     fail "卸载以后程序没删干净，或者数据没留下"
   owrt "cd /root/package/${package_name} && sed -i 's/kixdns-panel-server-missing/kixdns-panel-server/' init/kixdns-panel.init && sh install.sh"
-  [[ $(curl -sS "http://${PANEL}/api/v1/setup") == *'"required":false'* ]] || fail "重装以后没有接上原来的数据库"
+  [[ $(curl -sS --max-time 10 "http://${PANEL}/api/v1/setup") == *'"required":false'* ]] || fail "重装以后没有接上原来的数据库"
 
   log "卸载 --purge"
   owrt 'sh /usr/libexec/kixdns-panel-uninstall --purge'
@@ -250,7 +283,7 @@ JSON
     /root/package/${package_name}/libexec/kixdns-panel-update > /root/one-click.sh"
   owrt "touch /etc/config/kixdns-panel; uci set kixdns-panel.main=panel; uci set kixdns-panel.main.bind='0.0.0.0:${PORT}'; uci commit kixdns-panel"
   owrt 'cat /root/one-click.sh | sh -s -- --start-dns'
-  [[ $(curl -sS "http://${PANEL}/api/v1/health") == *"\"version\":\"${version}\""* ]] || fail "一键安装以后面板没有答出 ${version}"
+  [[ $(curl -sS --max-time 10 "http://${PANEL}/api/v1/health") == *"\"version\":\"${version}\""* ]] || fail "一键安装以后面板没有答出 ${version}"
   owrt "grep -q '^KIXDNS_PANEL_INSTALLED_RELEASE=v${version}$' /etc/kixdns-panel/panel.env" || fail "一键安装没有记下 v${version}"
   wait_until 20 "一键安装以后内核在 53 上" kernel_on_53
   dnsmasq_on 5353 || fail "一键安装 --start-dns 以后 dnsmasq 没有挪到 5353"
