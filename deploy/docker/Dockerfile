@@ -13,7 +13,7 @@
 # The target stage only COPYs and never RUNs, so a multi-architecture build emulates no other architecture. The time zone
 # data and the users are prepared on the build machine's own architecture; both are architecture-independent files.
 
-FROM --platform=$BUILDPLATFORM alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS base
+FROM --platform=$BUILDPLATFORM alpine:3.25.0@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS base
 # 用户号和看管进程的默认值一样：内核 5533、面板 5738，共用 kixdns 组（5533），和 systemd 版一样分两个用户
 # The ids are the supervisor's defaults: kernel 5533, panel 5738, sharing the kixdns group (5533), two users as on systemd
 RUN apk add --no-cache tzdata \
@@ -21,7 +21,7 @@ RUN apk add --no-cache tzdata \
   && adduser -S -D -H -h /nonexistent -s /sbin/nologin -u 5533 -G kixdns kixdns \
   && adduser -S -D -H -h /nonexistent -s /sbin/nologin -u 5738 -G kixdns kixdns-panel
 
-FROM alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+FROM alpine:3.25.0@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
 ARG TARGETARCH
 COPY --from=base /etc/passwd /etc/group /etc/shadow /etc/
 COPY --from=base /usr/share/zoneinfo /usr/share/zoneinfo
