@@ -11,7 +11,7 @@ mod supervise;
 mod linux {
     use std::fs;
     use std::path::{Path, PathBuf};
-    use std::process::Command;
+    use std::process::{Command, Stdio};
     use std::time::{Duration, Instant};
 
     use clap::Parser;
@@ -168,10 +168,10 @@ mod linux {
             return UbusState::Unknown;
         };
         let request = format!("{{\"name\":\"{service}\"}}");
-        let Ok(output) = Command::new(ubus)
-            .args(["call", "service", "list", &request])
-            .output()
-        else {
+        let Some(output) = output_within(
+            Command::new(ubus).args(["call", "service", "list", &request]),
+            UBUS_WITHIN,
+        ) else {
             return UbusState::Unknown;
         };
         if !output.status.success() {
@@ -332,6 +332,40 @@ mod linux {
         Ok(())
     }
 
+    /// 一次 ubus 调用最多等这么久。平时几毫秒就回；procd 或 ubusd 卡住时 ubus 自己要等 30 秒才放弃，等服务落定的那 6 秒
+    /// 就守不住了
+    /// The longest one ubus call is waited for. It answers in milliseconds as a rule; with procd or ubusd stuck ubus
+    /// itself gives up only after 30 seconds, and the 6 seconds of waiting for a service to settle would not hold
+    const UBUS_WITHIN: Duration = Duration::from_secs(2);
+
+    /// 跑 `command`：`within` 内退出就交出它的输出，到时还没退出就杀掉、回 None。输出留在管道里，等它退出再读，所以只用于
+    /// 输出很少（远不到管道的 64 KB）的命令：输出多了它会卡在写上，到时被杀
+    /// Runs `command`: when it exits within `within` its output is handed over, otherwise it is killed and None given.
+    /// The output waits in the pipe and is read once it exits, so this is only for commands writing little (far below a
+    /// pipe's 64 KB): one writing more would block on the write and be killed at the limit
+    fn output_within(command: &mut Command, within: Duration) -> Option<std::process::Output> {
+        let mut child = command
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .spawn()
+            .ok()?;
+        let deadline = Instant::now() + within;
+        loop {
+            match child.try_wait() {
+                Ok(Some(_)) => return child.wait_with_output().ok(),
+                Ok(None) if Instant::now() < deadline => {
+                    std::thread::sleep(Duration::from_millis(10));
+                }
+                _ => {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    return None;
+                }
+            }
+        }
+    }
+
     fn find_executable<'a>(paths: &[&'a str]) -> Option<&'a str> {
         paths.iter().copied().find(|path| Path::new(path).is_file())
     }
@@ -357,9 +391,37 @@ mod linux {
     #[cfg(test)]
     mod tests {
         use super::{
-            ServiceAction, UbusState, check_root_executable, init_script_verbs, reached_goal,
-            service_name, systemctl_arguments, validate_unit,
+            ServiceAction, UbusState, check_root_executable, init_script_verbs, output_within,
+            reached_goal, service_name, systemctl_arguments, validate_unit,
         };
+
+        /// 到时还没退出的命令被杀掉、回 None，不等它自己退出；按时退出的照常交出输出
+        /// A command not out by the limit is killed and gives None without waiting for it to exit; one that exits in
+        /// time hands over its output as usual
+        #[test]
+        fn a_command_past_its_limit_is_killed() {
+            use std::process::Command;
+            use std::time::{Duration, Instant};
+
+            let started = Instant::now();
+            assert!(
+                output_within(
+                    Command::new("sh").args(["-c", "exec sleep 30"]),
+                    Duration::from_millis(200)
+                )
+                .is_none()
+            );
+            assert!(
+                started.elapsed() < Duration::from_secs(5),
+                "did not wait for sleep 30"
+            );
+            let output = output_within(
+                Command::new("sh").args(["-c", "echo ok"]),
+                Duration::from_secs(5),
+            )
+            .expect("exits in time");
+            assert_eq!(output.stdout, b"ok\n");
+        }
 
         /// 以 root 跑的 init 脚本：组或其他用户可写的、不归 root 的、符号链接都不认；读不到的把错误交出去。
         /// 测试以普通用户跑时自己建的文件不归 root，以 root 跑（比如在路由器上）时就归 root，两种都对得上

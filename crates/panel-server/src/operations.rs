@@ -544,7 +544,11 @@ async fn run_command(
 ) -> Result<String, OperationError> {
     use tokio::process::Command;
 
-    let output = tokio::time::timeout(timeout, Command::new(program).args(arguments).output())
+    // 超时时丢下的子进程要杀掉，不然它在后台接着等：ubus 卡住时每次轮询都会多留下一个 / A child dropped at the timeout is
+    // killed, or it waits on in the background: with ubus stuck every poll used to leave one more behind
+    let mut command = Command::new(program);
+    command.args(arguments).kill_on_drop(true);
+    let output = tokio::time::timeout(timeout, command.output())
         .await
         .map_err(|_| OperationError::Failed(format!("{program} 执行超时")))?
         .map_err(|error| OperationError::Failed(format!("无法执行 {program}：{error}")))?;
@@ -1260,7 +1264,40 @@ mod tests {
         parse_journal_page, parse_record_type, procd_logs, unit_log_notice,
     };
     #[cfg(unix)]
-    use super::{parse_log_line, parse_procd_status_from_ubus, timestamp_micros};
+    use super::{parse_log_line, parse_procd_status_from_ubus, run_command, timestamp_micros};
+
+    /// 超时的命令被杀掉，不在后台接着跑。杀掉以后到被收走之前它还在，只是僵尸
+    /// A command past its timeout is killed rather than running on in the background. Until reaped after the kill it
+    /// lingers, but only as a zombie
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn a_command_past_its_timeout_is_killed() {
+        let directory = tempfile::tempdir().unwrap();
+        let pid_file = directory.path().join("pid");
+        let script = format!("echo $$ > '{}'; exec sleep 30", pid_file.display());
+        let result = run_command("sh", &["-c", &script], std::time::Duration::from_secs(1)).await;
+        assert!(result.is_err(), "sleep 30 cannot finish within a second");
+        let pid = std::fs::read_to_string(&pid_file)
+            .unwrap()
+            .trim()
+            .to_owned();
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+        loop {
+            let state = std::process::Command::new("ps")
+                .args(["-o", "stat=", "-p", &pid])
+                .output()
+                .unwrap();
+            let state = String::from_utf8_lossy(&state.stdout);
+            if state.trim().is_empty() || state.trim().starts_with('Z') {
+                break;
+            }
+            assert!(
+                std::time::Instant::now() < deadline,
+                "process {pid} still running: {state}"
+            );
+            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        }
+    }
 
     // 服务助手的失败不把协议记号和 systemctl 的英文原话交给页面，给出看原因的命令；别的原因照原样
     // A helper failure hands the page neither the protocol token nor systemctl's English original, but the command to see why; other reasons pass through
