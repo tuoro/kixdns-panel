@@ -16,6 +16,11 @@ pub(crate) fn builder() -> ClientBuilder {
     // crypto provider (rustls-no-provider), so the process-wide ring provider goes in before any client is built
     static RING: Once = Once::new();
     RING.call_once(|| {
+        // rustls 0.23.48 起把它标成弃用，因为 ring 没有后量子密钥交换。面板只下载公开的东西，用不上；换成 aws-lc-rs 要给每个
+        // OpenWrt 架构多编一套 C 库，所以照旧用 ring / Deprecated since rustls 0.23.48 for want of post-quantum key exchange in
+        // ring. The panel only downloads public files and has no use for it, while aws-lc-rs would mean building a C library
+        // for every OpenWrt architecture, so ring stays
+        #[allow(deprecated)]
         rustls::crypto::ring::default_provider()
             .install_default()
             .expect("面板里只有这里装 rustls 的加密实现");
