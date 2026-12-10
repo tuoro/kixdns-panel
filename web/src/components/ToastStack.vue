@@ -74,7 +74,7 @@ watch([topModal, () => toast.messages.value.length], remeasure)
 <template>
   <Teleport :to="topModal ?? 'body'" :disabled="!topModal">
   <div class="toast-stack" aria-live="polite" :style="lift ? { bottom: `calc(${lift}px + var(--s-4))` } : undefined">
-    <UiList>
+    <UiList pin>
       <div v-for="item in items" :key="item.id" class="toast" :class="`toast--${item.kind}`">
         <CircleCheck v-if="item.kind === 'success'" :size="18" />
         <CircleAlert v-else-if="item.kind === 'error'" :size="18" />

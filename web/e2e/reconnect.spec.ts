@@ -238,7 +238,8 @@ test('配置页断线时重新读取、批量删除、恢复都停用', async ({
 // 回应丢了的时候人已经离开配置页：连上以后照样核对，提示换成核对的结果；回到配置页，保存条不再说「连不上面板」
 // The answer was lost after leaving the config page: once reconnected it is still checked and the toast becomes the result; back on the config page the bar no longer says 连不上面板
 test('回应丢了时已经离开配置页：连上后照样核对，回来不再说连不上', async ({ page }) => {
-  const toastTexts = () => page.locator('.toast').allTextContents().then((texts) => texts.map((text) => text.replace(/⁠/g, '').trim()))
+  // 正在退场的提示（inert）已经不算了 / A toast on its way out (inert) no longer counts
+  const toastTexts = () => page.locator('.toast:not([inert])').allTextContents().then((texts) => texts.map((text) => text.replace(/⁠/g, '').trim()))
   await page.goto('/config')
   await page.getByRole('button', { name: '快速添加', exact: true }).click()
   const quick = page.getByLabel('快速添加：域名、GeoSite 或 IP 网段')
