@@ -8,6 +8,7 @@ import BrandMark from './BrandMark.vue'
 import ConnectionBanner from './ConnectionBanner.vue'
 import DemoNote from './DemoNote.vue'
 import HelpDrawer from './HelpDrawer.vue'
+import UiLeave from './ui/UiLeave.vue'
 import type { HelpPage } from '../help/topics'
 import { useToast } from '../composables/useToast'
 import { confirmLeave, takeAgreement } from '../composables/useLeaveGuard'
@@ -248,7 +249,9 @@ onBeforeUnmount(() => {
         <RouterView />
       </main>
     </div>
-    <HelpDrawer v-if="help.request.value" />
+    <UiLeave>
+      <HelpDrawer v-if="help.request.value" />
+    </UiLeave>
     <nav class="mobile-nav" aria-label="移动端导航">
       <RouterLink v-for="item in navigation" :key="item.to" :to="item.to"><component :is="item.icon" :size="22" /><span>{{ item.label }}</span></RouterLink>
     </nav>

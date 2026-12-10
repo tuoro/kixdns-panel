@@ -10,6 +10,7 @@ import { useBarHeight } from '../composables/useBarHeight'
 import { useToast } from '../composables/useToast'
 import UiTabs from '../components/ui/UiTabs.vue'
 import UiHelp from '../components/ui/UiHelp.vue'
+import UiLeave from '../components/ui/UiLeave.vue'
 import { REQUEST_ORDER, RESPONSE_ORDER } from '../config-model/condKinds'
 import { toDnf, toTree, treeText, type CondTree } from '../config-model/condTree'
 import { actionFieldErrors, matcherFieldErrors, negationProblem } from '../config-editor/field-validation'
@@ -461,12 +462,14 @@ watch(() => draft.outcome.type, (type) => { if (type !== 'upstream') showErrors.
                 <span class="crow__text"><span class="crow__head"><b>{{ outcomeSentence(model, draft.outcome) }}</b></span><span v-if="outcomeNote" class="crow__vals">{{ outcomeNote }}</span></span>
                 <ChevronRight class="crow__chev" :size="16" aria-hidden="true" />
               </button>
-              <PhoneSheet v-if="sheet === 'outcome'" title="结果" @close="sheet = null">
-                <div class="ui-pick" role="radiogroup" aria-label="结果">
-                  <label v-for="o in OUTCOMES" :key="o.type" class="ui-pick__opt"><input type="radio" name="outcome-sheet" :checked="draft.outcome.type === o.type" @change="pickOutcome(o.type)"><b>{{ o.title }}</b><small>{{ o.desc }}</small></label>
-                </div>
-                <OutcomeParams v-if="draft.outcome.type !== 'continue'" :key="draft.outcome.type" v-model="draft.outcome as Outcome" :show-errors="showErrors" label="结果" @edit-group="sheet = null; emit('editGroup', $event)" />
-              </PhoneSheet>
+              <UiLeave>
+                <PhoneSheet v-if="sheet === 'outcome'" title="结果" @close="sheet = null">
+                  <div class="ui-pick" role="radiogroup" aria-label="结果">
+                    <label v-for="o in OUTCOMES" :key="o.type" class="ui-pick__opt"><input type="radio" name="outcome-sheet" :checked="draft.outcome.type === o.type" @change="pickOutcome(o.type)"><b>{{ o.title }}</b><small>{{ o.desc }}</small></label>
+                  </div>
+                  <OutcomeParams v-if="draft.outcome.type !== 'continue'" :key="draft.outcome.type" v-model="draft.outcome as Outcome" :show-errors="showErrors" label="结果" @edit-group="sheet = null; emit('editGroup', $event)" />
+                </PhoneSheet>
+              </UiLeave>
             </template>
             <template v-else>
             <div class="tiles" role="radiogroup" aria-labelledby="ec-then">
@@ -501,14 +504,16 @@ watch(() => draft.outcome.type, (type) => { if (type !== 'upstream') showErrors.
               <CondForm :model-value="{ match: draft.response.match, items: draft.response.conditions }" :order="RESPONSE_ORDER" :fields="RESPONSE_FIELD" :groups="false" :lead="['回答满足以下', '条件时']" empty="" :show-errors="showErrors" @update:model-value="draft.response.match = $event.match; draft.response.conditions = $event.items as ResponseCondition[]" />
               <template v-if="phone">
                 <button class="crow" :class="{ 'is-bad': wrong('then') }" type="button" aria-label="修改满足时怎么做" @click="sheet = 'then'"><span class="crow__text"><span class="crow__head"><i class="crow__join">然后</i><b>{{ remedySentence(model, draft.response.then) }}</b></span><span v-if="draft.response.thenLog" class="crow__vals">同时记一条{{ levelLabel(draft.response.thenLog) }}日志</span></span><ChevronRight class="crow__chev" :size="16" aria-hidden="true" /></button>
-                <PhoneSheet v-if="sheet === 'then'" title="满足时" @close="sheet = null">
-                  <div class="pfield"><span>怎么做</span><UiSelect :model-value="draft.response.then.type" :options="thenKinds" label="满足时怎么做" @update:model-value="draft.response.then = remedyOf($event)" /></div>
-                  <OutcomeParams v-model="draft.response.then" :show-errors="showErrors" label="然后" @edit-group="sheet = null; emit('editGroup', $event)" />
-                  <div class="after__log">
-                    <label class="ui-checkbox"><input type="checkbox" :checked="Boolean(draft.response.thenLog)" @change="draft.response.thenLog = ($event.target as HTMLInputElement).checked ? 'warn' : null"><i></i>同时记一条日志</label>
-                    <UiSelect v-if="draft.response.thenLog" v-model="draft.response.thenLog" class="erow__level" :options="levels" label="回答检查的日志级别" size="sm" />
-                  </div>
-                </PhoneSheet>
+                <UiLeave>
+                  <PhoneSheet v-if="sheet === 'then'" title="满足时" @close="sheet = null">
+                    <div class="pfield"><span>怎么做</span><UiSelect :model-value="draft.response.then.type" :options="thenKinds" label="满足时怎么做" @update:model-value="draft.response.then = remedyOf($event)" /></div>
+                    <OutcomeParams v-model="draft.response.then" :show-errors="showErrors" label="然后" @edit-group="sheet = null; emit('editGroup', $event)" />
+                    <div class="after__log">
+                      <label class="ui-checkbox"><input type="checkbox" :checked="Boolean(draft.response.thenLog)" @change="draft.response.thenLog = ($event.target as HTMLInputElement).checked ? 'warn' : null"><i></i>同时记一条日志</label>
+                      <UiSelect v-if="draft.response.thenLog" v-model="draft.response.thenLog" class="erow__level" :options="levels" label="回答检查的日志级别" size="sm" />
+                    </div>
+                  </PhoneSheet>
+                </UiLeave>
               </template>
               <div v-else class="after__then">
                 <span class="after__k">然后</span>
@@ -521,10 +526,12 @@ watch(() => draft.outcome.type, (type) => { if (type !== 'upstream') showErrors.
               </div>
               <template v-if="phone">
                 <button class="crow" :class="{ 'is-bad': wrong('otherwise') }" type="button" aria-label="修改不满足或没有回答时怎么做" @click="sheet = 'otherwise'"><span class="crow__text"><span class="crow__head"><i class="crow__join">否则</i><b>{{ remedySentence(model, draft.response.otherwise) }}</b></span></span><ChevronRight class="crow__chev" :size="16" aria-hidden="true" /></button>
-                <PhoneSheet v-if="sheet === 'otherwise'" title="不满足或没有回答时" @close="sheet = null">
-                  <div class="pfield"><span>怎么做</span><UiSelect :model-value="draft.response.otherwise.type" :options="elseKinds" label="不满足或没有回答时怎么做" @update:model-value="draft.response.otherwise = remedyOf($event)" /></div>
-                  <OutcomeParams v-if="draft.response.otherwise.type !== 'none'" v-model="draft.response.otherwise" :show-errors="showErrors" label="否则" @edit-group="sheet = null; emit('editGroup', $event)" />
-                </PhoneSheet>
+                <UiLeave>
+                  <PhoneSheet v-if="sheet === 'otherwise'" title="不满足或没有回答时" @close="sheet = null">
+                    <div class="pfield"><span>怎么做</span><UiSelect :model-value="draft.response.otherwise.type" :options="elseKinds" label="不满足或没有回答时怎么做" @update:model-value="draft.response.otherwise = remedyOf($event)" /></div>
+                    <OutcomeParams v-if="draft.response.otherwise.type !== 'none'" v-model="draft.response.otherwise" :show-errors="showErrors" label="否则" @edit-group="sheet = null; emit('editGroup', $event)" />
+                  </PhoneSheet>
+                </UiLeave>
               </template>
               <div v-else class="after__then">
                 <span class="after__k">否则</span>
@@ -560,20 +567,24 @@ watch(() => draft.outcome.type, (type) => { if (type !== 'upstream') showErrors.
             <button class="crow" type="button" aria-label="修改备注" @click="sheet = 'note'">
               <span class="crow__text"><span class="crow__head"><b>备注</b></span><span class="crow__vals" :class="{ 'is-empty': !draft.note }">{{ draft.note || '只给自己看，还没写' }}</span></span><ChevronRight class="crow__chev" :size="16" aria-hidden="true" />
             </button>
-            <PhoneSheet v-if="sheet === 'ecs' && draft.outcome.type === 'upstream'" title="客户端子网（ECS）" @close="sheet = null">
-              <p class="oparams__note">告诉上游客户端在哪个网段，让它回就近的地址</p>
-              <div class="erow erow--wrap">
-                <UiSelect class="erow__ecs" :model-value="ecsChoice" :options="ecsOptions" label="客户端子网" @update:model-value="setEcs" />
-                <template v-if="draft.ecs && draft.ecs !== 'inherit' && draft.ecs.mode === 'client'">
-                  <label class="ui-input erow__num"><i>IPv4 /</i><input v-model.number="draft.ecs.v4" type="number" min="0" max="32" aria-label="IPv4 前缀长度" :aria-invalid="ecsWrong || undefined"></label>
-                  <label class="ui-input erow__num"><i>IPv6 /</i><input v-model.number="draft.ecs.v6" type="number" min="0" max="128" aria-label="IPv6 前缀长度" :aria-invalid="ecsWrong || undefined"></label>
-                </template>
-                <label v-else-if="draft.ecs && draft.ecs !== 'inherit' && draft.ecs.mode === 'static'" class="ui-input erow__subnet"><input v-model="draft.ecs.subnet" aria-label="固定子网" placeholder="203.0.113.0/24" :aria-invalid="ecsWrong || undefined"></label>
-              </div>
-            </PhoneSheet>
-            <PhoneSheet v-if="sheet === 'note'" title="备注" @close="sheet = null">
-              <label class="pfield"><span>备注 <small>只给自己看</small></span><span class="ui-input"><input v-model="draft.note" aria-label="备注" placeholder="这条规则为什么存在" maxlength="120" autofocus></span></label>
-            </PhoneSheet>
+            <UiLeave>
+              <PhoneSheet v-if="sheet === 'ecs' && draft.outcome.type === 'upstream'" title="客户端子网（ECS）" @close="sheet = null">
+                <p class="oparams__note">告诉上游客户端在哪个网段，让它回就近的地址</p>
+                <div class="erow erow--wrap">
+                  <UiSelect class="erow__ecs" :model-value="ecsChoice" :options="ecsOptions" label="客户端子网" @update:model-value="setEcs" />
+                  <template v-if="draft.ecs && draft.ecs !== 'inherit' && draft.ecs.mode === 'client'">
+                    <label class="ui-input erow__num"><i>IPv4 /</i><input v-model.number="draft.ecs.v4" type="number" min="0" max="32" aria-label="IPv4 前缀长度" :aria-invalid="ecsWrong || undefined"></label>
+                    <label class="ui-input erow__num"><i>IPv6 /</i><input v-model.number="draft.ecs.v6" type="number" min="0" max="128" aria-label="IPv6 前缀长度" :aria-invalid="ecsWrong || undefined"></label>
+                  </template>
+                  <label v-else-if="draft.ecs && draft.ecs !== 'inherit' && draft.ecs.mode === 'static'" class="ui-input erow__subnet"><input v-model="draft.ecs.subnet" aria-label="固定子网" placeholder="203.0.113.0/24" :aria-invalid="ecsWrong || undefined"></label>
+                </div>
+              </PhoneSheet>
+            </UiLeave>
+            <UiLeave>
+              <PhoneSheet v-if="sheet === 'note'" title="备注" @close="sheet = null">
+                <label class="pfield"><span>备注 <small>只给自己看</small></span><span class="ui-input"><input v-model="draft.note" aria-label="备注" placeholder="这条规则为什么存在" maxlength="120" autofocus></span></label>
+              </PhoneSheet>
+            </UiLeave>
           </div>
           <div v-else v-show="!inspector || open.more" id="ec-more-body" class="ecard__body ecard__rows">
             <div v-if="!draft.raw" class="ui-setrow ui-setrow--toggle erow-log">
