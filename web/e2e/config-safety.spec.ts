@@ -335,7 +335,8 @@ test('保存途中离开配置页：不问放弃，保存的结果用提示说',
 })
 
 // 提示里有防断行的不可见字符（「配置页」「改过了」不拆开）：比文字前先去掉 / Toasts carry invisible no-break joiners (配置页 and 改过了 stay whole): strip them before comparing text
-const toastTexts = (page: Page) => page.locator('.toast').allTextContents().then((texts) => texts.map((text) => text.replace(/\u2060/g, '').trim()))
+// 正在退场的提示（inert）已经不算了 / A toast on its way out (inert) no longer counts
+const toastTexts = (page: Page) => page.locator('.toast:not([inert])').allTextContents().then((texts) => texts.map((text) => text.replace(/\u2060/g, '').trim()))
 
 test('保存途中离开，保存没成功：提示说清楚，回到配置页草稿还在', async ({ page }) => {
   await page.goto('/config')

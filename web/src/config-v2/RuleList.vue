@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ArrowDownToLine, ChevronRight, CornerDownRight } from '@lucide/vue'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import UiList from '../components/ui/UiList.vue'
 import UiSelect from '../components/ui/UiSelect.vue'
 import { useToast } from '../composables/useToast'
 import FitLine from './FitLine.vue'
@@ -184,12 +185,14 @@ onBeforeUnmount(() => window.removeEventListener('pointermove', onMove))
       <span class="rpin__link"><button class="ui-link" type="button" @click="emit('blocklists')">管理拦截列表</button></span>
     </div>
     <ol ref="listEl" class="rlist__rows">
-      <template v-for="(item, i) in visible" :key="item.rule.id">
-        <li v-if="dropAt === i" class="rlist__drop" aria-hidden="true"></li>
-        <RuleRow :rule="item.rule" :index="item.index" :count="rules.length" :mark="marks.get(item.rule.id) ?? null" :shadowed-by="shadow.get(item.rule.id) ?? null" :selected="item.rule.id === selected" :draggable="!filtered" :class="{ 'is-lifted': dragging === item.rule.id }"
-          @open="emit('open', item.rule.id)" @action="act(item.rule, $event)" @grip="startDrag(item.rule, $event)" />
-      </template>
-      <li v-if="dropAt === visible.length" class="rlist__drop" aria-hidden="true"></li>
+      <UiList :still-on="[query, kind].join()">
+        <template v-for="(item, i) in visible" :key="item.rule.id">
+          <li v-if="dropAt === i" class="rlist__drop" data-instant aria-hidden="true"></li>
+          <RuleRow :rule="item.rule" :index="item.index" :count="rules.length" :mark="marks.get(item.rule.id) ?? null" :shadowed-by="shadow.get(item.rule.id) ?? null" :selected="item.rule.id === selected" :draggable="!filtered" :class="{ 'is-lifted': dragging === item.rule.id }"
+            @open="emit('open', item.rule.id)" @action="act(item.rule, $event)" @grip="startDrag(item.rule, $event)" />
+        </template>
+        <li v-if="dropAt === visible.length" key="drop-end" class="rlist__drop" data-instant aria-hidden="true"></li>
+      </UiList>
     </ol>
     <p v-if="filtered && !visible.length" class="rlist__none">没有符合的规则</p>
     <!-- 一条规则都没有时的说明放在表头下面、「其余请求」上面，和规则排在同一处 / With no rules at all, the note sits under the header and above 其余请求, where rules would be -->

@@ -4,6 +4,7 @@ import { Braces, FileUp, FlaskConical, ListFilter, Plus, Search, X } from '@luci
 import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, reactive, ref, toRefs, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import UiHelp from '../components/ui/UiHelp.vue'
+import UiList from '../components/ui/UiList.vue'
 import UiMenu from '../components/ui/UiMenu.vue'
 import UiSelect from '../components/ui/UiSelect.vue'
 import { useConfirm } from '../composables/useConfirm'
@@ -370,22 +371,24 @@ function saveEntries(): void {
           </header>
           <ol class="entries__list"><li v-for="(e, i) in model.entries" :key="i"><span class="entries__ord">{{ i + 1 }}</span><span class="entries__cond">{{ rawMatchersText(e.matchers, e.matcher_operator) }}</span><span class="entries__to">进入「{{ pipelineLabel(e.pipeline) }}」</span></li></ol>
         </section>
-        <section v-for="g in model.ruleGroups" :key="g.id" class="ui-card rcard" :data-group="g.id" tabindex="-1" :aria-label="`规则组：${g.name}`">
-          <header class="rcard__head">
-            <div class="rcard__title"><h3>{{ g.name }}</h3><span v-if="g.note" class="rcard__meta">{{ g.note }}</span></div>
-            <!-- 请求从哪儿进来：转进来的规则可以点开；一条都没有时直接给「新建入口规则」 / Where requests come in from: the rules jumping here open on click; with none, 新建入口规则 is right there -->
-            <span class="rcard__facts">
-              <span v-if="ruleGroupUsers(g.id).length">从<template v-for="r in ruleGroupUsers(g.id)" :key="r.id">「<button class="ui-objlink" type="button" @click="openRule(r)">{{ ruleTitle(r) }}</button>」</template>转进来<template v-if="entryUsers(g).length">，高级入口也指向这里</template></span>
-              <span v-else-if="entryUsers(g).length">高级入口指向这里</span>
-              <template v-else><span>还没有规则转到这里</span><button class="ui-link" type="button" @click="newEntry(g)">新建入口规则</button></template>
-            </span>
-            <!-- 新建在标题行，和「高级入口」的「编辑」一样；表格上面不再多一层，「其余请求」永远是最后一行
-                 新建 sits in the title row like 高级入口's 编辑, so no extra strip above the table and 其余请求 stays the last row -->
-            <button class="ui-btn ui-btn--secondary ui-btn--sm ui-btn--inline rcard__new" type="button" aria-label="在组里新建规则" @click="emit('open', null, g.id)"><Plus :size="14" aria-hidden="true" /><span class="rcard__new-text">在组里新建规则</span></button>
-            <UiMenu :items="groupMenu(g)" :label="`规则组「${g.name}」的操作`" @select="groupAction(g, $event)" />
-          </header>
-          <RuleList :rules="g.rules" :owner="g" :in-group="true" :query="query" :kind="kind" :marks="marks" :selected="selected" :rest-mark="false" :mapping-mark="false" @open="emit('open', $event, g.id)" />
-        </section>
+        <UiList>
+          <section v-for="g in model.ruleGroups" :key="g.id" class="ui-card rcard" :data-group="g.id" tabindex="-1" :aria-label="`规则组：${g.name}`">
+            <header class="rcard__head">
+              <div class="rcard__title"><h3>{{ g.name }}</h3><span v-if="g.note" class="rcard__meta">{{ g.note }}</span></div>
+              <!-- 请求从哪儿进来：转进来的规则可以点开；一条都没有时直接给「新建入口规则」 / Where requests come in from: the rules jumping here open on click; with none, 新建入口规则 is right there -->
+              <span class="rcard__facts">
+                <span v-if="ruleGroupUsers(g.id).length">从<template v-for="r in ruleGroupUsers(g.id)" :key="r.id">「<button class="ui-objlink" type="button" @click="openRule(r)">{{ ruleTitle(r) }}</button>」</template>转进来<template v-if="entryUsers(g).length">，高级入口也指向这里</template></span>
+                <span v-else-if="entryUsers(g).length">高级入口指向这里</span>
+                <template v-else><span>还没有规则转到这里</span><button class="ui-link" type="button" @click="newEntry(g)">新建入口规则</button></template>
+              </span>
+              <!-- 新建在标题行，和「高级入口」的「编辑」一样；表格上面不再多一层，「其余请求」永远是最后一行
+                   新建 sits in the title row like 高级入口's 编辑, so no extra strip above the table and 其余请求 stays the last row -->
+              <button class="ui-btn ui-btn--secondary ui-btn--sm ui-btn--inline rcard__new" type="button" aria-label="在组里新建规则" @click="emit('open', null, g.id)"><Plus :size="14" aria-hidden="true" /><span class="rcard__new-text">在组里新建规则</span></button>
+              <UiMenu :items="groupMenu(g)" :label="`规则组「${g.name}」的操作`" @select="groupAction(g, $event)" />
+            </header>
+            <RuleList :rules="g.rules" :owner="g" :in-group="true" :query="query" :kind="kind" :marks="marks" :selected="selected" :rest-mark="false" :mapping-mark="false" @open="emit('open', $event, g.id)" />
+          </section>
+        </UiList>
       </section>
     </template>
 

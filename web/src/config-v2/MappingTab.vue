@@ -3,6 +3,7 @@ import { Check, FileInput, Plus, Search, X } from '@lucide/vue'
 import UiHelp from '../components/ui/UiHelp.vue'
 import { computed, nextTick, reactive, ref, watch } from 'vue'
 import UiEmpty from '../components/ui/UiEmpty.vue'
+import UiList from '../components/ui/UiList.vue'
 import UiMenu from '../components/ui/UiMenu.vue'
 import { useConfirm } from '../composables/useConfirm'
 import { useToast } from '../composables/useToast'
@@ -180,28 +181,30 @@ function runImport(): void {
       <template v-else>
         <div class="rw__head" aria-hidden="true"><span>域名<span class="rlist__order">先于所有规则，连同子域名；第一条命中的生效</span></span><span>回答</span><span>类型</span><span>启用</span><span></span></div>
         <ul>
-          <li v-for="r in shown" :key="r.id" class="rw__row" :class="{ 'is-off': !r.enabled, 'is-editing': editing.id === r.id }" :data-rw="r.id">
-            <template v-if="editing.id === r.id">
-              <form class="rw__edit" @submit.prevent="commit(r)" @keydown.esc.prevent="cancelEdit(r)">
-                <label class="ui-input ui-input--sm"><input v-model="editing.domain" aria-label="域名" :aria-invalid="Boolean(editing.error) || undefined" :aria-describedby="editing.error ? 'rw-edit-err' : undefined" @input="editing.error = ''"></label>
-                <label class="ui-input ui-input--sm"><input v-model="editing.target" aria-label="回答" :aria-invalid="Boolean(editing.error) || undefined" :aria-describedby="editing.error ? 'rw-edit-err' : undefined" @input="editing.error = ''"></label>
-                <label v-if="!splitList(editing.target).every(isIp)" class="ui-input ui-input--sm rw__ttl"><input v-model="editing.ttl" type="number" min="0" aria-label="TTL" placeholder="300"><i>秒</i></label>
-                <span v-else class="rw__ttl rw__ttl--fixed">TTL 300 秒</span>
-                <button class="ui-icon-btn ui-icon-btn--sm" type="submit" aria-label="保存" title="保存"><Check :size="14" /></button>
-                <button class="ui-icon-btn ui-icon-btn--sm" type="button" aria-label="取消" title="取消" @click="editing.id = -1"><X :size="14" /></button>
-                <p v-if="editing.error" id="rw-edit-err" class="ui-field-error rw__err" role="alert">{{ editing.error }}</p>
-              </form>
-            </template>
-            <template v-else>
-              <button class="rw__d" type="button" @click="edit(r)"><span class="rw__dt">{{ r.domain }}</span><span v-if="changedMappingIds.has(r.id)" class="ui-dot ui-dot--ink rrow__changed" role="img" aria-label="改过，还没保存" title="改过，还没保存"></span></button>
-              <!-- TTL 是回答的一部分，跟在回答后面；类型列只放类型 / The TTL belongs to the answer and follows it; the type column holds only the type -->
-              <span class="rw__t">{{ r.target }}<span v-if="r.ttl !== null" class="rw__ttlnote">TTL {{ r.ttl }} 秒</span></span>
-              <!-- 内核不支持 CNAME 时，提示条数到的那几处（启用的）标成警示色，停用的不算、照旧 / With CNAME unsupported, the rows the notice counts (enabled ones) take the warning colour; disabled ones do not count and stay plain -->
-              <span class="rw__k"><span class="ui-tag" :class="{ 'ui-tag--warn': unsupportedCname(r) }" :title="unsupportedCname(r) ? '当前内核不支持 CNAME 回答' : undefined">{{ kind(r) }}</span></span>
-              <label class="ui-switch"><input v-model="r.enabled" type="checkbox" :aria-label="`启用 ${r.domain} 的映射`"><i></i></label>
-              <UiMenu :items="rowMenu(r)" :label="`${r.domain} 的操作`" anchor=".rw__row" @select="act(r, $event)" />
-            </template>
-          </li>
+          <UiList :still-on="query">
+            <li v-for="r in shown" :key="r.id" class="rw__row" :class="{ 'is-off': !r.enabled, 'is-editing': editing.id === r.id }" :data-rw="r.id">
+              <template v-if="editing.id === r.id">
+                <form class="rw__edit" @submit.prevent="commit(r)" @keydown.esc.prevent="cancelEdit(r)">
+                  <label class="ui-input ui-input--sm"><input v-model="editing.domain" aria-label="域名" :aria-invalid="Boolean(editing.error) || undefined" :aria-describedby="editing.error ? 'rw-edit-err' : undefined" @input="editing.error = ''"></label>
+                  <label class="ui-input ui-input--sm"><input v-model="editing.target" aria-label="回答" :aria-invalid="Boolean(editing.error) || undefined" :aria-describedby="editing.error ? 'rw-edit-err' : undefined" @input="editing.error = ''"></label>
+                  <label v-if="!splitList(editing.target).every(isIp)" class="ui-input ui-input--sm rw__ttl"><input v-model="editing.ttl" type="number" min="0" aria-label="TTL" placeholder="300"><i>秒</i></label>
+                  <span v-else class="rw__ttl rw__ttl--fixed">TTL 300 秒</span>
+                  <button class="ui-icon-btn ui-icon-btn--sm" type="submit" aria-label="保存" title="保存"><Check :size="14" /></button>
+                  <button class="ui-icon-btn ui-icon-btn--sm" type="button" aria-label="取消" title="取消" @click="editing.id = -1"><X :size="14" /></button>
+                  <p v-if="editing.error" id="rw-edit-err" class="ui-field-error rw__err" role="alert">{{ editing.error }}</p>
+                </form>
+              </template>
+              <template v-else>
+                <button class="rw__d" type="button" @click="edit(r)"><span class="rw__dt">{{ r.domain }}</span><span v-if="changedMappingIds.has(r.id)" class="ui-dot ui-dot--ink rrow__changed" role="img" aria-label="改过，还没保存" title="改过，还没保存"></span></button>
+                <!-- TTL 是回答的一部分，跟在回答后面；类型列只放类型 / The TTL belongs to the answer and follows it; the type column holds only the type -->
+                <span class="rw__t">{{ r.target }}<span v-if="r.ttl !== null" class="rw__ttlnote">TTL {{ r.ttl }} 秒</span></span>
+                <!-- 内核不支持 CNAME 时，提示条数到的那几处（启用的）标成警示色，停用的不算、照旧 / With CNAME unsupported, the rows the notice counts (enabled ones) take the warning colour; disabled ones do not count and stay plain -->
+                <span class="rw__k"><span class="ui-tag" :class="{ 'ui-tag--warn': unsupportedCname(r) }" :title="unsupportedCname(r) ? '当前内核不支持 CNAME 回答' : undefined">{{ kind(r) }}</span></span>
+                <label class="ui-switch"><input v-model="r.enabled" type="checkbox" :aria-label="`启用 ${r.domain} 的映射`"><i></i></label>
+                <UiMenu :items="rowMenu(r)" :label="`${r.domain} 的操作`" anchor=".rw__row" @select="act(r, $event)" />
+              </template>
+            </li>
+          </UiList>
         </ul>
         <p v-if="!shown.length" class="rlist__none">没有符合的映射</p>
       </template>

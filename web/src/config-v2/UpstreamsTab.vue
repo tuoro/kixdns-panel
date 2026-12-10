@@ -3,6 +3,7 @@ import { Plus, Server } from '@lucide/vue'
 import { computed } from 'vue'
 import UiDotText from '../components/ui/UiDotText.vue'
 import UiEmpty from '../components/ui/UiEmpty.vue'
+import UiList from '../components/ui/UiList.vue'
 import UiMenu from '../components/ui/UiMenu.vue'
 import { useConfirm } from '../composables/useConfirm'
 import { useToast } from '../composables/useToast'
@@ -93,40 +94,42 @@ function act(g: UpstreamGroup, value: string): void {
     <!-- 没有组时那句引导放在空状态里，不再占着工具行 / With no groups the lead sentence lives in the empty state instead of a tools row -->
     <UiEmpty v-if="!model.groups.length" class="ui-card ups__empty" :icon="Server" title="还没有上游组" desc="规则里选组名就行，地址、加密方式和备用都在组里设一次。" />
     <div v-if="model.groups.length" class="gcards">
-      <article v-for="g in model.groups" :key="g.id" class="ui-card gcard">
-        <header class="gcard__head">
-          <!-- 改过还没保存的组和规则、映射一样带一个点 / A group changed but not yet saved carries the same dot as rules and mappings -->
-          <button class="gcard__name" type="button" @click="emit('edit', g.id)"><span class="gcard__name-text">{{ g.name }}</span><span v-if="changedGroupIds.has(g.id)" class="ui-dot ui-dot--ink rrow__changed" role="img" aria-label="改过，还没保存" title="改过，还没保存"></span></button>
-          <span v-if="model.rest.type === 'upstream' && model.rest.group === g.id" class="ui-tag">其余请求</span>
-          <span class="gcard__spacer"></span>
-          <button v-if="groupUsers(g.id).length" class="ui-link gcard__uses gcard__uses--head" type="button" :title="groupUsers(g.id).join('\n')" @click="emit('rules', g.id)">{{ groupUsers(g.id).length }} 处在用</button>
-          <span v-else class="gcard__unused gcard__uses--head">没有规则在用</span>
-          <button class="ui-btn ui-btn--secondary ui-btn--sm ui-btn--inline gcard__edit" type="button" @click="emit('edit', g.id)">编辑</button>
-          <UiMenu :items="menu(g)" :label="`上游组「${g.name}」的操作`" @select="act(g, $event)" />
-        </header>
-        <!-- 「几处在用」在标题行，状态行只放健康数字 / 「N 处在用」 sits in the title row; the status line holds only the health figures -->
-        <p class="gcard__health">
-          <template v-if="health(g)">
-            <span class="ui-dot" :class="tone(health(g)!.success)" aria-hidden="true"></span>
-            <UiDotText class="ui-dot-text--stats" :parts="healthParts(g)" />
-          </template>
-        </p>
-        <!-- 地址一行一条，行间细线：地址等宽在左，协议标签在右端。健康数字只有整组的，没有每个地址的延迟，所以行下不画条
-             One address per hairline row: the address in mono on the left, the protocol tag at the right end. Health is per group, not per address, so no latency bar under a row -->
-        <ul class="gcard__addrs">
-          <li v-for="(a, i) in g.addresses" :key="i"><span class="gcard__addr">{{ shown(a.address) }}</span><span class="ui-tag gcard__proto">{{ PROTOCOL_LABEL[effectiveProtocol(a)] }}</span></li>
-        </ul>
-        <!-- 说明和「用在…」同占卡片的最后一格：同一排的卡片按四格对齐，多一格会把对齐打乱
-             The facts and 「用在…」 share the card's last track: cards in a row align on four tracks, and a fifth would break that -->
-        <div class="gcard__foot">
-          <p class="gcard__facts"><UiDotText :parts="facts(g)" /></p>
-          <p v-if="usedIn(g).length" class="gcard__facts">用在{{ usedIn(g).join('、') }}</p>
-          <p v-if="copyOf.has(g.id)" class="gcard__facts gcard__copy">
-            <span>{{ copyOf.get(g.id)!.origin }}</span>
-            <button v-if="copyOf.get(g.id)!.action" class="ui-link" type="button" @click="replace(g)">{{ copyOf.get(g.id)!.action }}</button>
+      <UiList pin>
+        <article v-for="g in model.groups" :key="g.id" class="ui-card gcard">
+          <header class="gcard__head">
+            <!-- 改过还没保存的组和规则、映射一样带一个点 / A group changed but not yet saved carries the same dot as rules and mappings -->
+            <button class="gcard__name" type="button" @click="emit('edit', g.id)"><span class="gcard__name-text">{{ g.name }}</span><span v-if="changedGroupIds.has(g.id)" class="ui-dot ui-dot--ink rrow__changed" role="img" aria-label="改过，还没保存" title="改过，还没保存"></span></button>
+            <span v-if="model.rest.type === 'upstream' && model.rest.group === g.id" class="ui-tag">其余请求</span>
+            <span class="gcard__spacer"></span>
+            <button v-if="groupUsers(g.id).length" class="ui-link gcard__uses gcard__uses--head" type="button" :title="groupUsers(g.id).join('\n')" @click="emit('rules', g.id)">{{ groupUsers(g.id).length }} 处在用</button>
+            <span v-else class="gcard__unused gcard__uses--head">没有规则在用</span>
+            <button class="ui-btn ui-btn--secondary ui-btn--sm ui-btn--inline gcard__edit" type="button" @click="emit('edit', g.id)">编辑</button>
+            <UiMenu :items="menu(g)" :label="`上游组「${g.name}」的操作`" @select="act(g, $event)" />
+          </header>
+          <!-- 「几处在用」在标题行，状态行只放健康数字 / 「N 处在用」 sits in the title row; the status line holds only the health figures -->
+          <p class="gcard__health">
+            <template v-if="health(g)">
+              <span class="ui-dot" :class="tone(health(g)!.success)" aria-hidden="true"></span>
+              <UiDotText class="ui-dot-text--stats" :parts="healthParts(g)" />
+            </template>
           </p>
-        </div>
-      </article>
+          <!-- 地址一行一条，行间细线：地址等宽在左，协议标签在右端。健康数字只有整组的，没有每个地址的延迟，所以行下不画条
+               One address per hairline row: the address in mono on the left, the protocol tag at the right end. Health is per group, not per address, so no latency bar under a row -->
+          <ul class="gcard__addrs">
+            <li v-for="(a, i) in g.addresses" :key="i"><span class="gcard__addr">{{ shown(a.address) }}</span><span class="ui-tag gcard__proto">{{ PROTOCOL_LABEL[effectiveProtocol(a)] }}</span></li>
+          </ul>
+          <!-- 说明和「用在…」同占卡片的最后一格：同一排的卡片按四格对齐，多一格会把对齐打乱
+               The facts and 「用在…」 share the card's last track: cards in a row align on four tracks, and a fifth would break that -->
+          <div class="gcard__foot">
+            <p class="gcard__facts"><UiDotText :parts="facts(g)" /></p>
+            <p v-if="usedIn(g).length" class="gcard__facts">用在{{ usedIn(g).join('、') }}</p>
+            <p v-if="copyOf.has(g.id)" class="gcard__facts gcard__copy">
+              <span>{{ copyOf.get(g.id)!.origin }}</span>
+              <button v-if="copyOf.get(g.id)!.action" class="ui-link" type="button" @click="replace(g)">{{ copyOf.get(g.id)!.action }}</button>
+            </p>
+          </div>
+        </article>
+      </UiList>
     </div>
   </div>
 </template>

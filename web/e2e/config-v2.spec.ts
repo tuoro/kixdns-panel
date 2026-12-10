@@ -1,4 +1,7 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
+
+// 新加的一行撑开完了再量、再按坐标点 / Measure or tap by coordinates once a new row has finished opening
+const settled = (page: Page) => page.waitForFunction(() => document.getAnimations().every((run) => run.playState !== 'running' || run.effect?.getTiming().iterations === Infinity))
 
 // 新配置页（?v2=1，③b）：读入演示配置、快速添加一条规则、在右栏（宽屏）或整页（手机）打开、保存并应用。
 // 旧配置页的用例在 config-*.spec.ts 里照跑；这一页在 ③d 成为默认前只走 ?v2=1。
@@ -354,11 +357,13 @@ test('手机上行里的「…」和开关并排，点按区各 44 @responsive',
   const quick = page.getByLabel('快速添加：域名、GeoSite 或 IP 网段')
   await quick.fill('row.example.org')
   await quick.press('Enter')
+  await settled(page)
   const rule = await reach('[data-rule]', '.rrow__switch input', '.rrow__menu .ui-icon-btn')
   await page.goto('/config?section=mapping')
   await page.getByLabel('要映射的域名').fill('row.home.arpa')
   await page.getByLabel('回答的 IP 或域名').fill('192.168.1.40')
   await page.getByRole('button', { name: '添加', exact: true }).click()
+  await settled(page)
   const mapping = await reach('[data-rw]', '.ui-switch input', '.ui-menu-host .ui-icon-btn')
   // 点域名进编辑：为了省略号裁掉的溢出不能把点按区域也裁成 20 高 / Tapping the domain to edit: the overflow clipped for the ellipsis must not clip the tap area to 20 as well
   const domain = await reach('[data-rw]', '.rw__d', '.rw__d')
@@ -379,6 +384,7 @@ test('手机上点规则行、映射行的第二行也能进编辑 @responsive',
   const quick = page.getByLabel('快速添加：域名、GeoSite 或 IP 网段')
   await quick.fill('second-line.example.org')
   await quick.press('Enter')
+  await settled(page)
   // 像手指一样点第二行那个位置（那里接住点击的是整行的点击区） / Tap the second line's spot as a finger would (the row's hit area takes it there)
   const tapCentre = async (locator: ReturnType<typeof page.locator>) => { const box = (await locator.boundingBox())!; await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2) }
   await tapCentre(page.locator('[data-rule]', { hasText: 'second-line.example.org' }).locator(':scope > .rrow__pill'))
@@ -388,6 +394,7 @@ test('手机上点规则行、映射行的第二行也能进编辑 @responsive',
   await page.getByLabel('要映射的域名').fill('line.home.arpa')
   await page.getByLabel('回答的 IP 或域名').fill('192.168.1.50')
   await page.getByRole('button', { name: '添加', exact: true }).click()
+  await settled(page)
   await tapCentre(page.locator('[data-rw]', { hasText: 'line.home.arpa' }).locator('.rw__t'))
   await expect(page.locator('.rw__edit')).toBeVisible()
 })
