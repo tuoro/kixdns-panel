@@ -37,9 +37,11 @@ let justOpened = false
  */
 // 框里显示的那一问：回答以后留着，关上的过渡走完之前框里不空 / The question on show: it stays after the answer, so the box is not empty
 // while the closing transition runs
+// 跟着新的一问同步换，打开时要聚焦的按钮已经画好 / It follows a new question synchronously, so the button to focus is drawn by the
+// time the dialog opens
 const shown = shallowRef(confirm.pending.value)
+watch(() => confirm.pending.value, (request) => { if (request) shown.value = request }, { flush: 'sync' })
 watch(() => confirm.pending.value, (request) => {
-  if (request) shown.value = request
   const element = dialog.value
   if (!element) return
   if (!request) {
