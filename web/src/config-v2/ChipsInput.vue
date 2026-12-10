@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { X } from '@lucide/vue'
 import { ref, useId } from 'vue'
+import UiList from '../components/ui/UiList.vue'
 
 // 几个值写在一个框里：回车、逗号或空格把字变成一个值，粘贴一串会自动拆开，退格删最后一个。写错的值标红，不挡着继续填。
 // Several values in one field: Enter, comma or space turns the text into a value, a pasted list splits itself, Backspace
@@ -62,10 +63,12 @@ function remove(index: number): void {
 
 <template>
   <div class="chips ui-input" :class="{ 'chips--bad': invalid }" @click.self="input?.focus()">
-    <span v-for="(value, index) in modelValue" :key="value" class="chip" :class="{ 'chip--bad': !valid(value) }" :title="valid(value) ? value : `${value}：写得不对`">
-      <span class="chip__text">{{ value }}</span>
-      <button class="chip__x" type="button" :aria-label="`去掉 ${value}`" @click="remove(index)"><X :size="14" aria-hidden="true" /></button>
-    </span>
+    <UiList pin>
+      <span v-for="(value, index) in modelValue" :key="value" class="chip" :class="{ 'chip--bad': !valid(value) }" :title="valid(value) ? value : `${value}：写得不对`">
+        <span class="chip__text">{{ value }}</span>
+        <button class="chip__x" type="button" :aria-label="`去掉 ${value}`" @click="remove(index)"><X :size="14" aria-hidden="true" /></button>
+      </span>
+    </UiList>
     <input ref="input" v-model="text" :aria-label="label" :aria-invalid="invalid || undefined" :aria-describedby="describedby" :placeholder="modelValue.length ? '' : placeholder" :list="suggestions.length ? id : undefined" autocapitalize="off" autocomplete="off" spellcheck="false" @keydown="onKey" @input="onInput" @paste="onPaste" @blur="commit">
     <datalist v-if="suggestions.length" :id="id"><option v-for="s in suggestions.filter((x) => !modelValue.includes(x))" :key="s" :value="s"></option></datalist>
   </div>
