@@ -326,9 +326,7 @@ fn split_modifiers(body: &str) -> Option<(&str, Vec<&str>)> {
     };
     Some((
         pattern,
-        modifiers
-            .map(|m| m.split(',').collect())
-            .unwrap_or_default(),
+        modifiers.map_or_default(|m| m.split(',').collect()),
     ))
 }
 

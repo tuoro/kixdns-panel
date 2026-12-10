@@ -36,10 +36,10 @@ jobs:
           fallback: none
 
       # 审计只读 Cargo.lock，但要靠 `cargo -V` 找到 crates.io 索引来查被撤回的版本（找不到只警告、不失败）。
-      # 用运行器自带的 stable，免得 rustup 按 rust-toolchain.toml 先下载整套 1.97.1。
+      # 用运行器自带的 stable，免得 rustup 按 rust-toolchain.toml 先下载整套固定版本的工具链。
       # The audit only reads Cargo.lock but needs `cargo -V` to locate the crates.io index for the yanked
       # check (without it that check is skipped with a mere warning). Use the runner's preinstalled stable
-      # so rustup does not first download the whole 1.97.1 toolchain from rust-toolchain.toml.
+      # so rustup does not first download the whole pinned toolchain from rust-toolchain.toml.
       - name: Audit panel Rust dependencies
         env:
           RUSTUP_TOOLCHAIN: stable

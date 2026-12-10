@@ -179,7 +179,7 @@ mod tests {
         let running = concat!("v", env!("CARGO_PKG_VERSION"));
         let status = failed_status(running).validate().unwrap();
         assert_eq!(status.state, PanelUpdateState::Idle);
-        assert!(status.message.is_empty());
+        assert!(status.message.is_empty(), "{:?}", status.message);
 
         let older = failed_status("v0.0.1").validate().unwrap();
         assert_eq!(older.state, PanelUpdateState::Idle);
