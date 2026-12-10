@@ -8,6 +8,7 @@ import { useBarHeight } from '../composables/useBarHeight'
 import { restartingKixdns } from '../composables/useServiceStart'
 import { useToast } from '../composables/useToast'
 import DraftReviewDialog from './DraftReviewDialog.vue'
+import UiLeave from '../components/ui/UiLeave.vue'
 import RuleText from './RuleText.vue'
 import { usePhone, useTightSaveBar } from './phone'
 import { changeCount, dialogEdits, discardWithUndo, editorEdited, model, userPart } from './store'
@@ -236,5 +237,7 @@ function discard(): void {
       </template>
     </footer>
   </Transition>
-  <DraftReviewDialog v-if="reviewing" :save-label="saveLabel" :can-save="!busy" @close="closeReview" @save="reviewing = false; saveDraft()" />
+  <UiLeave>
+    <DraftReviewDialog v-if="reviewing" :save-label="saveLabel" :can-save="!busy" @close="closeReview" @save="reviewing = false; saveDraft()" />
+  </UiLeave>
 </template>

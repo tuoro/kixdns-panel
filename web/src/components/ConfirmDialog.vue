@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 import { useConfirm } from '../composables/useConfirm'
 import UiDotText from './ui/UiDotText.vue'
 import GlueText from '../config-v2/GlueText.vue'
@@ -35,6 +35,12 @@ let justOpened = false
  * nowhere — the browser handled this for window.confirm, and taking over the
  * dialog means taking over this too.
  */
+// 框里显示的那一问：回答以后留着，关上的过渡走完之前框里不空 / The question on show: it stays after the answer, so the box is not empty
+// while the closing transition runs
+// 跟着新的一问同步换，打开时要聚焦的按钮已经画好 / It follows a new question synchronously, so the button to focus is drawn by the
+// time the dialog opens
+const shown = shallowRef(confirm.pending.value)
+watch(() => confirm.pending.value, (request) => { if (request) shown.value = request }, { flush: 'sync' })
 watch(() => confirm.pending.value, (request) => {
   const element = dialog.value
   if (!element) return
@@ -70,7 +76,7 @@ watch(() => confirm.pending.value, (request) => {
   first?.focus()
 }, { flush: 'post' })
 
-const bodyText = computed(() => confirm.pending.value?.body ?? '')
+const bodyText = computed(() => shown.value?.body ?? '')
 </script>
 
 <template>
@@ -93,28 +99,28 @@ const bodyText = computed(() => confirm.pending.value?.body ?? '')
     @cancel.prevent="justOpened || confirm.settle(false)"
     @click.self="confirm.settle(false)"
   >
-    <section v-if="confirm.pending.value" class="confirm__dialog">
-      <h2 id="confirm-title">{{ confirm.pending.value.title }}</h2>
+    <section v-if="shown" class="confirm__dialog">
+      <h2 id="confirm-title">{{ shown.title }}</h2>
       <!-- 正文在每个「，：；。」后面放断点：WebKit 按词换行时不在中文标点处断，整句会从词中间切 / The body takes a break point after each
            「，：；。」: WebKit's keep-all does not break at CJK punctuation and would cut the sentence mid-word -->
       <p id="confirm-body"><GlueText :text="bodyText" breaks /></p>
-      <ul v-if="confirm.pending.value.items?.length" class="confirm__items">
+      <ul v-if="shown.items?.length" class="confirm__items">
         <!-- 「#12 · 备注」这样的项按「·」分段：点不在行首，折行落在它后面时藏起来 / Items such as 「#12 · note」 split at their 「·」: never at a line start, hidden when a wrap falls right after it -->
-        <li v-for="item in confirm.pending.value.items" :key="item"><UiDotText :parts="item.split('\u00a0· ')" /></li>
+        <li v-for="item in shown.items" :key="item"><UiDotText :parts="item.split('\u00a0· ')" /></li>
       </ul>
       <div class="confirm__actions">
         <button ref="cancelButton" class="ui-btn ui-btn--secondary" type="button" @click="confirm.settle(false)">
-          {{ confirm.pending.value.cancelLabel ?? '取消' }}
+          {{ shown.cancelLabel ?? '取消' }}
         </button>
         <!-- 主按钮写动词和数量，不写「确定」。红色只给不可撤销的操作。 -->
         <button
           ref="confirmButton"
           class="ui-btn"
-          :class="confirm.pending.value.destructive ? 'ui-btn--critical' : 'ui-btn--primary'"
+          :class="shown.destructive ? 'ui-btn--critical' : 'ui-btn--primary'"
           type="button"
           @click="confirm.settle(true)"
         >
-          {{ confirm.pending.value.confirmLabel }}
+          {{ shown.confirmLabel }}
         </button>
       </div>
     </section>
@@ -135,7 +141,7 @@ const bodyText = computed(() => confirm.pending.value?.body ?? '')
 @media (max-width: 700px) {
   /* 手机上和其他弹层一样从底边升起：抓手、上面两角圆、按钮满宽 / On a phone it rises from the bottom like every other sheet: grabber, rounded top corners, full-width buttons */
   .confirm[open] { display: grid; place-items: end stretch; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 0; background: transparent; }
-  .confirm__dialog { width: 100%; margin: 0; padding: var(--s-2) var(--s-4) calc(var(--s-4) + env(safe-area-inset-bottom)); border-radius: var(--r-3) var(--r-3) 0 0; animation: ui-sheet-in var(--m-base) var(--ease-spring); }
+  .confirm__dialog { width: 100%; margin: 0; padding: var(--s-2) var(--s-4) calc(var(--s-4) + env(safe-area-inset-bottom)); border-radius: var(--r-3) var(--r-3) 0 0; }
   .confirm__dialog::before { width: var(--s-6); height: var(--s-1); margin: 0 auto var(--s-2); border-radius: var(--r-full); background: var(--l-line-strong); content: ''; }
   /* 窄屏按钮满宽竖排，主操作在上——拇指够得着的位置留给最常点的那个。 */
   .confirm__actions { flex-direction: column-reverse; }

@@ -1050,9 +1050,7 @@ body:has(.editor:not(.editor--inspector)) .toast-stack { bottom: calc(var(--edit
 /* ---------- 帮助抽屉：这一页的概念 + 快捷键一览 / The help drawer: this page's concepts plus the shortcut list ---------- */
 .help { position: fixed; inset: 0; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 0; border: 0; background: transparent; overflow: hidden; }
 .help::backdrop { background: var(--scrim); }
-.help__panel { position: absolute; top: 0; right: 0; bottom: 0; width: min(30rem, 100%); display: flex; flex-direction: column; background: var(--l-surface); box-shadow: var(--shadow-float); animation: help-in var(--m-base) var(--ease-spring); }
-@keyframes help-in { from { transform: translateX(var(--s-6)); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .help__panel { animation: none; } }
+.help__panel { position: absolute; top: 0; right: 0; bottom: 0; width: min(30rem, 100%); display: flex; flex-direction: column; background: var(--l-surface); box-shadow: var(--shadow-float); --layer-from: translateX(var(--s-6)); }
 .help__head { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-4) var(--s-5); border-bottom: 1px solid var(--l-hair); }
 /* 帮助抽屉的标题栏和别的抽屉一样高（和顶栏同高） / The help drawer's head is as tall as the other drawers' (the app header's height) */
 @media (min-width: 641px) { .help__head { height: var(--app-header-height); padding-block: 0; } }
