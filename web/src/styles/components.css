@@ -265,15 +265,13 @@ a.ui-btn { text-decoration: none; }
 @keyframes ui-draw { to { stroke-dashoffset: 0; } }
 
 /* ---------- 动效：换内容、展开一行、出错抖一下 ----------
-   换内容（检查器换了一个入口、设置换了一组）从下方 4 像素淡入；展开一行长到自身高度，收起更快；
-   失败抖一下只给出错的那一处。系统开了「减少动态效果」时都只留颜色和透明度。
-   Motion: swapped content (another entry in the inspector, another settings group) rises 4px as it
-   fades in; an expanding row grows to its height and closes faster; a failure shakes only the part
-   that failed. Under reduced motion only colour and opacity remain. */
-@keyframes ui-rise { from { opacity: 0; transform: translateY(var(--move-1)); } }
+   换内容（换了页签、设置换了一组）高度平滑变过去、新内容淡入，按条件出现的块撑开、收起，见 src/ui/motion.ts 和 UiList；
+   展开一行长到自身高度，收起更快；失败抖一下只给出错的那一处。系统开了「减少动态效果」时都只留颜色和透明度。
+   Motion: swapped content (another tab, another settings group) eases its height over as the new content fades in, and a
+   block shown on a condition opens and closes, see src/ui/motion.ts and UiList; an expanding row grows to its height and
+   closes faster; a failure shakes only the part that failed. Under reduced motion only colour and opacity remain. */
 @keyframes ui-fade { from { opacity: 0; } }
 @keyframes ui-shake { 25% { transform: translateX(var(--move-1)); } 50% { transform: translateX(calc(var(--move-1) * -1)); } 75% { transform: translateX(calc(var(--move-1) / 2)); } }
-.ui-rise { animation: ui-rise var(--m-base) var(--ease-spring); }
 .ui-fade { animation: ui-fade var(--m-base) var(--ease-spring); }
 .ui-shake { animation: ui-shake var(--m-base) var(--ease-spring); }
 .ui-expand { interpolate-size: allow-keywords; }
@@ -797,7 +795,7 @@ a.ui-btn { text-decoration: none; }
   .ui-btn__chev { transition: none; }
   .ui-num__char { transition: none; }
   .ui-banner, .ui-shake { animation: none; }
-  .ui-rise, .ui-fade, .ui-savebar--enter { animation: ui-fade var(--m-quick) var(--ease-spring); }
+  .ui-fade, .ui-savebar--enter { animation: ui-fade var(--m-quick) var(--ease-spring); }
   .ui-expand::details-content { transition: none; }
   .ui-check path { animation: none; stroke-dashoffset: 0; }
   .ui-spin { animation-duration: calc(var(--m-spin) * 3); }
