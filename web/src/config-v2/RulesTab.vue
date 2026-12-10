@@ -290,32 +290,30 @@ function saveEntries(): void {
 
 <template>
   <div class="rules">
-    <UiList>
-      <section v-if="firstRun" key="onboard" class="ui-card onboard" aria-labelledby="ob-title">
-        <div class="onboard__main">
-          <h2 id="ob-title" class="onboard__title">先定下 DNS 往哪里问</h2>
-          <p class="onboard__desc">规则只决定请求交给哪个上游组，上游组里写地址。选一个起点，之后都能改。</p>
-          <div class="ui-pick onboard__pick" role="radiogroup" aria-label="起点">
-            <label v-for="s in STARTS" :key="s.value" class="ui-pick__opt"><input v-model="start" type="radio" name="start" :value="s.value"><b>{{ s.title }}<span v-if="s.badge" class="ui-tag onboard__badge">{{ s.badge }}</span></b><small>{{ s.desc }}</small></label>
-          </div>
-          <div class="onboard__acts">
-            <button class="ui-btn ui-btn--primary" type="button" @click="useStart">{{ start === 'blank' ? '新建上游组' : '用这个起点' }}</button>
-            <button class="ui-btn ui-btn--text onboard__import" type="button" @click="emit('import')"><FileUp :size="16" aria-hidden="true" />导入已有的配置文件</button>
-          </div>
+    <section v-if="firstRun" class="ui-card onboard" aria-labelledby="ob-title">
+      <div class="onboard__main">
+        <h2 id="ob-title" class="onboard__title">先定下 DNS 往哪里问</h2>
+        <p class="onboard__desc">规则只决定请求交给哪个上游组，上游组里写地址。选一个起点，之后都能改。</p>
+        <div class="ui-pick onboard__pick" role="radiogroup" aria-label="起点">
+          <label v-for="s in STARTS" :key="s.value" class="ui-pick__opt"><input v-model="start" type="radio" name="start" :value="s.value"><b>{{ s.title }}<span v-if="s.badge" class="ui-tag onboard__badge">{{ s.badge }}</span></b><small>{{ s.desc }}</small></label>
         </div>
-        <!-- 右边写清楚选中的起点会建好什么：点之前就知道结果 / The right side spells out what the chosen start creates, so the result is known before the click -->
-        <aside class="onboard__preview" aria-label="会建好的内容">
-          <h3 class="onboard__preview-title">会建好这些</h3>
-          <dl class="onboard__list">
-            <dt>上游组</dt>
-            <dd v-for="g in startPreview.groups" :key="g.name"><b>{{ g.name }}</b><span>{{ g.note }}</span></dd>
-            <dt>规则</dt>
-            <dd v-for="r in startPreview.rules" :key="r.name"><b>{{ r.name }}</b><span>{{ r.note }}</span></dd>
-          </dl>
-          <p class="onboard__preview-note">保存之前都不会生效，建好后每一项都能改。</p>
-        </aside>
-      </section>
-    </UiList>
+        <div class="onboard__acts">
+          <button class="ui-btn ui-btn--primary" type="button" @click="useStart">{{ start === 'blank' ? '新建上游组' : '用这个起点' }}</button>
+          <button class="ui-btn ui-btn--text onboard__import" type="button" @click="emit('import')"><FileUp :size="16" aria-hidden="true" />导入已有的配置文件</button>
+        </div>
+      </div>
+      <!-- 右边写清楚选中的起点会建好什么：点之前就知道结果 / The right side spells out what the chosen start creates, so the result is known before the click -->
+      <aside class="onboard__preview" aria-label="会建好的内容">
+        <h3 class="onboard__preview-title">会建好这些</h3>
+        <dl class="onboard__list">
+          <dt>上游组</dt>
+          <dd v-for="g in startPreview.groups" :key="g.name"><b>{{ g.name }}</b><span>{{ g.note }}</span></dd>
+          <dt>规则</dt>
+          <dd v-for="r in startPreview.rules" :key="r.name"><b>{{ r.name }}</b><span>{{ r.note }}</span></dd>
+        </dl>
+        <p class="onboard__preview-note">保存之前都不会生效，建好后每一项都能改。</p>
+      </aside>
+    </section>
 
     <template v-else>
       <!-- 手机：搜索、筛选、新建一行；宽屏：新建传送到页头，搜索和筛选进列表卡片顶上 / Phones: search, filter and new in one row; wide screens: new teleports to the page header, search and filter sit at the top of the list card -->
