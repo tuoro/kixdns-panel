@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Plus, Server } from '@lucide/vue'
-import { computed } from 'vue'
+import { computed, nextTick } from 'vue'
 import UiDotText from '../components/ui/UiDotText.vue'
 import UiEmpty from '../components/ui/UiEmpty.vue'
 import UiList from '../components/ui/UiList.vue'
@@ -9,6 +9,7 @@ import { useConfirm } from '../composables/useConfirm'
 import { useToast } from '../composables/useToast'
 import { ecsText, effectiveProtocol, fallbackSentence, PROTOCOL_LABEL, type UpstreamGroup } from '../config-model/model'
 import { usePhone } from './phone'
+import { reveal } from './reveal'
 import { changedGroupIds, copyReplaceBlocker, groupUsers, healthOf, model, oldPanelCopies, replaceWithCopy } from './store'
 
 // 上游组：每组一张卡。标题行是组名和它的标签，右端 编辑 和「…」；下面是近一小时好不好；地址一行一条；最下面一句备用和子网。
@@ -73,7 +74,12 @@ function menu(g: UpstreamGroup) {
 }
 function act(g: UpstreamGroup, value: string): void {
   if (value === 'edit') emit('edit', g.id)
-  else if (value === 'default') { model.rest = { type: 'upstream', group: g.id }; toast.success(`其余请求改为交给「${g.name}」`) }
+  else if (value === 'default') {
+    // 「其余请求」标签换到这张卡上，卡闪一下就是回应 / The 其余请求 tag moves onto this card, and the card flashing is the answer
+    model.rest = { type: 'upstream', group: g.id }
+    toast.say(`其余请求改为交给「${g.name}」`)
+    void nextTick(() => reveal(document.querySelector(`[data-group="${g.id}"]`), true))
+  }
   else if (value === 'delete') {
     const at = model.groups.indexOf(g)
     model.groups.splice(at, 1)
@@ -95,7 +101,7 @@ function act(g: UpstreamGroup, value: string): void {
     <UiEmpty v-if="!model.groups.length" class="ui-card ups__empty" :icon="Server" title="还没有上游组" desc="规则里选组名就行，地址、加密方式和备用都在组里设一次。" />
     <div v-if="model.groups.length" class="gcards">
       <UiList pin>
-        <article v-for="g in model.groups" :key="g.id" class="ui-card gcard">
+        <article v-for="g in model.groups" :key="g.id" class="ui-card gcard" :data-group="g.id">
           <header class="gcard__head">
             <!-- 改过还没保存的组和规则、映射一样带一个点 / A group changed but not yet saved carries the same dot as rules and mappings -->
             <button class="gcard__name" type="button" @click="emit('edit', g.id)"><span class="gcard__name-text">{{ g.name }}</span><span v-if="changedGroupIds.has(g.id)" class="ui-dot ui-dot--ink rrow__changed" role="img" aria-label="改过，还没保存" title="改过，还没保存"></span></button>

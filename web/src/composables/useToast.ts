@@ -42,6 +42,10 @@ const MAX_VISIBLE = 3
 
 const messages = ref<ToastMessage[]>([])
 let sequence = 0
+// 只念不显示的一句：结果已经在原地看得见（那一行闪一下）时，读屏照样听到。编号变了就是新的一句，同样的话也再念一遍
+// A line spoken but not shown: when the result already shows in place (the row flashes), screen readers still hear it. A new id is
+// a new line, so the same words are spoken again
+const spoken = ref({ id: 0, text: '' })
 
 function dismiss(id: number): void {
   messages.value = messages.value.filter((message) => message.id !== id)
@@ -115,5 +119,7 @@ export function useToast() {
     info: (message: string) => push(message, 'info'),
     /** 带撤销的提示：右侧是撤销而不是叉，因为真正的撤销窗口就是它显示的这段时间。 */
     undoable: (message: string, undo: () => void) => push(message, 'success', undo),
+    spoken: readonly(spoken),
+    say: (text: string) => { spoken.value = { id: spoken.value.id + 1, text } },
   }
 }

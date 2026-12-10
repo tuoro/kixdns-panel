@@ -3,6 +3,7 @@ import { useReturnFocus } from '../composables/useReturnFocus'
 import { Ellipsis, Trash2, X } from '@lucide/vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import type { ConfigVersion } from '../api/types'
+import UiList from '../components/ui/UiList.vue'
 import UiMenu from '../components/ui/UiMenu.vue'
 import { useConfirm } from '../composables/useConfirm'
 import { useConnection } from '../composables/useConnection'
@@ -116,7 +117,9 @@ async function remove(v: ConfigVersion): Promise<void> {
   if (refuseWhileLocked(`删除版本 #${v.id}`)) return
   try {
     await deleteVersion(v)
-    toast.success(`配置版本 #${v.id} 已删除`)
+    // 那一行淡出、收起就是回应；一次删好几个时它们直接没了，那时才弹提示说删了几个 / The row fading and closing is the answer; several
+    // deleted at once simply go, and only then does a toast say how many
+    toast.say(`配置版本 #${v.id} 已删除`)
   } catch (error) {
     // 和恢复一样先说没做成什么 / As with restore, first say what did not happen
     toast.error(`没有删除版本 #${v.id}：${friendlyRuntimeError(error)}`)
@@ -165,22 +168,24 @@ function onRuleLink(id: number): void { dialog.value?.close(); emit('rule', id) 
         <button class="ui-icon-btn" type="button" aria-label="关闭历史版本" title="关闭历史版本" @click="emit('close')"><X :size="16" /></button>
       </header>
       <ol v-if="versions.length" class="hist__list">
-        <li v-for="v in versions" :key="v.id" class="hist__row" :class="{ 'is-picked': picked.includes(v.id), 'is-current': isCurrent(v) }">
-          <label v-if="selecting" class="ui-checkbox hist__check" :class="{ 'is-hidden': isCurrent(v) }"><input type="checkbox" :checked="picked.includes(v.id)" :disabled="isCurrent(v)" :aria-label="`选择版本 #${v.id}`" @change="toggle(v)"><i></i></label>
-          <button class="hist__main" type="button" :disabled="(isCurrent(v) && !selecting) || panelDown" @click="selecting ? toggle(v) : openDiff(v)">
-            <span class="hist__note" :class="{ 'is-empty': !v.message }">{{ v.message || '未填写备注' }}</span>
-            <span class="hist__meta">#{{ v.id }} · {{ formatVersionTime(v.created_at) }} · {{ actorName(v.actor) }}</span>
-          </button>
-          <span class="hist__tags">
-            <span v-if="restoring === v.id" class="hist__busy"><span class="ui-spin" aria-hidden="true"></span>恢复中</span>
-            <span v-else-if="deleting === v.id" class="hist__busy"><span class="ui-spin" aria-hidden="true"></span>删除中</span>
-            <span v-else-if="isCurrent(v)" class="ui-tag ui-tag--ok">当前</span>
-            <span v-else-if="v.apply_state === 'failed'" class="ui-tag ui-tag--err">失败</span>
-            <span v-else-if="v.apply_state === 'pending'" class="ui-tag ui-tag--warn">待应用</span>
-          </span>
-          <span class="hist__menu"><UiMenu v-if="!isCurrent(v) && !selecting" :items="menu()" :label="`版本 #${v.id} 的操作`" :title="`#${v.id} · ${v.message || '未填写备注'}`" anchor=".hist__row" @select="act(v, $event)" /><!-- 当前版本也占着这一格（不能操作），各行的标签落在同一条右边 / The current version keeps the slot too (disabled), so every row's tag ends on the same right edge --><button v-else-if="isCurrent(v) && !selecting" class="ui-icon-btn ui-icon-btn--sm" type="button" disabled aria-label="当前版本没有可做的操作"><Ellipsis :size="16" aria-hidden="true" /></button></span>
-          <p v-if="v.apply_error" class="hist__err"><RuleText :text="failureCause(v.apply_error)" @rule="onRuleLink" /></p>
-        </li>
+        <UiList>
+          <li v-for="v in versions" :key="v.id" class="hist__row" :class="{ 'is-picked': picked.includes(v.id), 'is-current': isCurrent(v) }">
+            <label v-if="selecting" class="ui-checkbox hist__check" :class="{ 'is-hidden': isCurrent(v) }"><input type="checkbox" :checked="picked.includes(v.id)" :disabled="isCurrent(v)" :aria-label="`选择版本 #${v.id}`" @change="toggle(v)"><i></i></label>
+            <button class="hist__main" type="button" :disabled="(isCurrent(v) && !selecting) || panelDown" @click="selecting ? toggle(v) : openDiff(v)">
+              <span class="hist__note" :class="{ 'is-empty': !v.message }">{{ v.message || '未填写备注' }}</span>
+              <span class="hist__meta">#{{ v.id }} · {{ formatVersionTime(v.created_at) }} · {{ actorName(v.actor) }}</span>
+            </button>
+            <span class="hist__tags">
+              <span v-if="restoring === v.id" class="hist__busy"><span class="ui-spin" aria-hidden="true"></span>恢复中</span>
+              <span v-else-if="deleting === v.id" class="hist__busy"><span class="ui-spin" aria-hidden="true"></span>删除中</span>
+              <span v-else-if="isCurrent(v)" class="ui-tag ui-tag--ok">当前</span>
+              <span v-else-if="v.apply_state === 'failed'" class="ui-tag ui-tag--err">失败</span>
+              <span v-else-if="v.apply_state === 'pending'" class="ui-tag ui-tag--warn">待应用</span>
+            </span>
+            <span class="hist__menu"><UiMenu v-if="!isCurrent(v) && !selecting" :items="menu()" :label="`版本 #${v.id} 的操作`" :title="`#${v.id} · ${v.message || '未填写备注'}`" anchor=".hist__row" @select="act(v, $event)" /><!-- 当前版本也占着这一格（不能操作），各行的标签落在同一条右边 / The current version keeps the slot too (disabled), so every row's tag ends on the same right edge --><button v-else-if="isCurrent(v) && !selecting" class="ui-icon-btn ui-icon-btn--sm" type="button" disabled aria-label="当前版本没有可做的操作"><Ellipsis :size="16" aria-hidden="true" /></button></span>
+            <p v-if="v.apply_error" class="hist__err"><RuleText :text="failureCause(v.apply_error)" @rule="onRuleLink" /></p>
+          </li>
+        </UiList>
       </ol>
       <p v-else class="hist__empty">还没有保存过版本</p>
       <!-- 批量删除从底栏进出，页头只有标题和关闭 / Bulk delete is entered and left from the footer; the header holds only the title and close -->
