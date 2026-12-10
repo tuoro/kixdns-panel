@@ -613,8 +613,7 @@ pub fn static_kind_from_answer(entry: &Map<String, Value>) -> StaticKind {
     let answers = entry
         .get("answers")
         .and_then(Value::as_array)
-        .map(Vec::as_slice)
-        .unwrap_or_default();
+        .map_or_default(Vec::as_slice);
     if !answers.is_empty()
         && answers.iter().all(|answer| {
             answer

@@ -166,9 +166,7 @@ impl RecentHistory {
                 .unwrap_or_default();
             upstream.recent = Some(Counters::of(upstream).since(base));
         }
-        let latency_base = baseline
-            .map(|sample| sample.request_latency.clone())
-            .unwrap_or_default();
+        let latency_base = baseline.map_or_default(|sample| sample.request_latency.clone());
         snapshot.request_latency_recent =
             Some(latency_since(&snapshot.request_latency, &latency_base));
         if let Some(flow) = &mut snapshot.flow {

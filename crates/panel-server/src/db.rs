@@ -1638,7 +1638,8 @@ mod tests {
             panic!("未来版本数据库不应被当前面板打开");
         };
         assert!(format!("{error:#}").contains("高于当前支持的版本"));
-        assert!(database_backups(directory.path()).is_empty());
+        let backups = database_backups(directory.path());
+        assert!(backups.is_empty(), "{backups:?}");
     }
 
     /// 一份 v1 的数据库，`users` 里有好几页数据 / A v1 database with several pages of data in `users`
