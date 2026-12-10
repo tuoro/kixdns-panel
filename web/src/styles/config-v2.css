@@ -6,10 +6,10 @@ body { background: var(--l-canvas); }
 .cfg { display: grid; gap: var(--s-5); padding-bottom: calc(var(--s-8) + var(--s-6)); }
 .cfg__panel { min-width: 0; }
 .cfg__savebar { right: var(--s-6); bottom: var(--s-5); left: var(--s-6); max-width: 46rem; margin-inline: auto; }
-.cfg-savebar-enter-active { animation: ui-savebar-in var(--m-base) var(--ease-out); }
+.cfg-savebar-enter-active { animation: ui-savebar-in var(--m-base) var(--ease-spring); }
 /* 收起途中的保存条不接点击：页面锁住那一刻它还在淡出，「放弃修改」不该还能按 / A save bar on its way out takes no clicks: at the moment the page
    locks it is still fading, and 放弃修改 must not be pressable */
-.cfg-savebar-leave-active { transition: opacity var(--m-quick) var(--ease-out), transform var(--m-quick) var(--ease-out); pointer-events: none; }
+.cfg-savebar-leave-active { transition: opacity var(--m-quick) var(--ease-spring), transform var(--m-quick) var(--ease-spring); pointer-events: none; }
 .cfg-savebar-leave-to { opacity: 0; transform: translateY(var(--move-2)); }
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin-bottom: var(--s-4); }
 .toolbar__search { flex: 0 1 22rem; }
@@ -32,11 +32,11 @@ body { background: var(--l-canvas); }
 :is(.ui-facts b, .ui-ph__lead) > .cfg__spin { margin-right: calc(var(--s-1) - var(--s-2)); align-self: center; }
 .cfg__status-sk { width: 9rem; }
 /* 重新读取、恢复版本还在读：内容调淡、不能改，读回来再恢复 / A re-read or restore is still reading: the content dims and takes no edits until it lands */
-.cfg__panel[aria-busy="true"], .cfg__json[aria-busy="true"] { opacity: .6; transition: opacity var(--m-quick) var(--ease-out); }
+.cfg__panel[aria-busy="true"], .cfg__json[aria-busy="true"] { opacity: .6; transition: opacity var(--m-quick) var(--ease-spring); }
 /* 保存条是固定在底上的一层：调淡它自己，下面滚过的行会透出来压在字上；只调淡里面的东西 / The save bar is a fixed layer: dimming the bar itself lets the rows scrolling under it show through its text, so only its contents dim */
-.cfg__savebar[aria-busy="true"] > :not(.is-aside) { opacity: .6; transition: opacity var(--m-quick) var(--ease-out); }
+.cfg__savebar[aria-busy="true"] > :not(.is-aside) { opacity: .6; transition: opacity var(--m-quick) var(--ease-spring); }
 /* 页头里传送过来的按钮（新建规则、测试域名）跟着调淡：它们的容器是 display: contents，自己挂不上透明度 / The buttons teleported into the header (新建规则, 测试域名) dim too: their container is display: contents and cannot carry opacity */
-.cfg__page-acts[inert] > * { opacity: .6; transition: opacity var(--m-quick) var(--ease-out); }
+.cfg__page-acts[inert] > * { opacity: .6; transition: opacity var(--m-quick) var(--ease-spring); }
 .cfg__notice { margin-top: calc(var(--s-1) * -1); }
 /* 内核报来的那几块和提示条一样贴着页头；跟在提示条或另一块后面时只隔 8，读作同一处的几件事 / The kernel's reports sit against the header as
    the notice does; following the notice or another report they are 8 apart, read as things in one place */
@@ -297,7 +297,7 @@ body { background: var(--l-canvas); }
 /* 第一次用：卡片居中，三个起点是能点的卡片，选中的描墨色边 / First run: the card is centred and the three starts are selectable cards, the chosen one outlined in ink */
 .onboard { display: grid; gap: var(--s-3); margin-inline: auto; width: 100%; max-width: 40rem; }
 .onboard__pick { margin: var(--s-2) 0; gap: var(--s-2); margin-inline: 0; }
-.onboard__pick .ui-pick__opt { padding-block: var(--s-3); padding: var(--s-3) var(--s-4); border: 1px solid var(--l-line-strong); background: var(--l-surface); transition: border-color var(--m-quick) var(--ease-out), box-shadow var(--m-quick) var(--ease-out); }
+.onboard__pick .ui-pick__opt { padding-block: var(--s-3); padding: var(--s-3) var(--s-4); border: 1px solid var(--l-line-strong); background: var(--l-surface); transition: border-color var(--m-quick) var(--ease-spring), box-shadow var(--m-quick) var(--ease-spring); }
 @media (hover: hover) {
   .onboard__pick .ui-pick__opt:hover:not(:has(input:checked)) { border-color: var(--l-edge-hover); background: var(--l-surface); }
 }
@@ -359,7 +359,7 @@ body { background: var(--l-canvas); }
 .rlist__head > :first-child { text-align: center; }
 .rlist__hits { text-align: right; }
 .rlist__rows { margin: 0; padding: 0; list-style: none; }
-.rrow, .rpin { position: relative; min-height: calc(var(--h-md) + var(--s-4)); border-bottom: 1px solid var(--l-hair); transition: background-color var(--m-quick) var(--ease-out); }
+.rrow, .rpin { position: relative; min-height: calc(var(--h-md) + var(--s-4)); border-bottom: 1px solid var(--l-hair); transition: background-color var(--m-quick) var(--ease-spring); }
 .rrow:hover, .rpin:hover { background: var(--l-canvas); }
 .rpin { background: var(--l-canvas); }
 .rpin--rest { border-bottom: 0; }
@@ -367,7 +367,7 @@ body { background: var(--l-canvas); }
 .rrow.is-hit, .rpin.is-hit { background: var(--ok-tint-l); }
 .rrow.is-pass { background: var(--l-canvas); }
 .rrow.is-lifted { opacity: .4; }
-.rrow.is-fresh { animation: row-fresh calc(var(--m-spin) * 2) var(--ease-out); }
+.rrow.is-fresh { animation: row-fresh calc(var(--m-spin) * 2) var(--ease-spring); }
 @keyframes row-fresh { from { background: var(--ok-tint-l); } }
 .rrow__grip { position: absolute; inset: 0; display: none; place-items: center; padding: 0; border: 0; border-radius: var(--r-1); background: var(--l-surface); color: var(--l-ink-2); cursor: grab; touch-action: none; }
 @media (hover: hover) {
@@ -826,7 +826,7 @@ a.rrow__hits { text-decoration: underline; text-decoration-color: var(--l-edge-h
 .psheet { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: transparent; }
 .psheet::backdrop { background: var(--scrim); }
 .psheet__panel:focus { outline: 0; }
-.psheet__panel { position: absolute; right: 0; bottom: 0; left: 0; max-height: 88%; display: flex; flex-direction: column; border-radius: var(--r-3) var(--r-3) 0 0; background: var(--l-surface); box-shadow: var(--shadow-float); animation: ui-sheet-in var(--m-base) var(--ease-out); }
+.psheet__panel { position: absolute; right: 0; bottom: 0; left: 0; max-height: 88%; display: flex; flex-direction: column; border-radius: var(--r-3) var(--r-3) 0 0; background: var(--l-surface); box-shadow: var(--shadow-float); animation: ui-sheet-in var(--m-base) var(--ease-spring); }
 .psheet__head h2 { margin: 0; }
 .psheet__done { margin-left: auto; }
 .psheet .ui-pick { margin-block: calc(var(--s-2) * -1) 0; }
@@ -870,7 +870,7 @@ a.rrow__hits { text-decoration: underline; text-decoration-color: var(--l-edge-h
 .tile__icon { flex: 0 0 auto; color: var(--l-ink-3); }
 .tile.is-on .tile__icon { color: var(--l-ink); }
 .tile.is-on.is-block .tile__icon { color: var(--err-l); }
-.tiles__params { padding-top: var(--s-2); animation: ui-rise var(--m-base) var(--ease-out); }
+.tiles__params { padding-top: var(--s-2); animation: ui-rise var(--m-base) var(--ease-spring); }
 /* 上游回答后 / answer check */
 .after__inherit { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-3); color: var(--l-ink-2); font-size: var(--t-2); }
 .after__inherit p { margin: 0; }
@@ -947,7 +947,7 @@ a.rrow__hits { text-decoration: underline; text-decoration-color: var(--l-edge-h
 /* 「那么」的五个选项和分段控件一个画法：灰轨道上选中的是一块白，不再是一排描边方块加一个黑框
    The five outcomes draw like a segmented control: the choice is a white block on a grey track, not a row of outlined boxes with one black frame */
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 2px; padding: 2px; border-radius: var(--r-2); background: var(--l-sunk); }
-.tile { position: relative; display: flex; align-items: center; gap: var(--s-2); padding: 0 var(--s-3); cursor: pointer; transition: border-color var(--m-quick) var(--ease-out), box-shadow var(--m-quick) var(--ease-out); min-height: calc(var(--h-md) - 4px); justify-content: center; border: 0; border-radius: var(--r-1); background: transparent; color: var(--l-ink-2); }
+.tile { position: relative; display: flex; align-items: center; gap: var(--s-2); padding: 0 var(--s-3); cursor: pointer; transition: border-color var(--m-quick) var(--ease-spring), box-shadow var(--m-quick) var(--ease-spring); min-height: calc(var(--h-md) - 4px); justify-content: center; border: 0; border-radius: var(--r-1); background: transparent; color: var(--l-ink-2); }
 .tile:hover { border-color: transparent; color: var(--l-ink); }
 .tile.is-on { border-color: transparent; background: var(--l-surface); box-shadow: var(--shadow-raise); }
 .tile b { font-size: var(--t-3); font-weight: var(--w-medium); color: inherit; }
@@ -1167,7 +1167,7 @@ a.rrow__hits { text-decoration: underline; text-decoration-color: var(--l-edge-h
 .ecard__fold { width: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr) var(--size-icon); align-items: center; gap: var(--s-3); padding: var(--s-3) var(--s-5); border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .ecard__fold .ecard__title { white-space: nowrap; }
 .ecard__sum { overflow: hidden; color: var(--l-ink-2); font-size: var(--t-2); text-overflow: ellipsis; white-space: nowrap; }
-.ecard__chev { color: var(--l-ink-3); transition: transform var(--m-base) var(--ease-out); }
+.ecard__chev { color: var(--l-ink-3); transition: transform var(--m-base) var(--ease-spring); }
 .ecard__fold[aria-expanded="true"] .ecard__chev { transform: rotate(90deg); }
 .ecard.is-folded .ecard__body { display: none; }
 @media (hover: hover) {
@@ -1249,7 +1249,7 @@ a.rrow__hits { text-decoration: underline; text-decoration-color: var(--l-edge-h
 .pdrawer, .pdialog { max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: transparent; }
 .pdrawer { position: fixed; inset: 0; width: 100%; height: 100%; overflow: hidden; }
 .pdrawer::backdrop, .pdialog::backdrop { background: var(--scrim); }
-.pdrawer__panel { top: 0; animation: drawer-in var(--m-base) var(--ease-out); }
+.pdrawer__panel { top: 0; animation: drawer-in var(--m-base) var(--ease-spring); }
 .pdrawer--wide .pdrawer__panel { width: min(48rem, 100%); }
 @keyframes drawer-in { from { transform: translateX(var(--s-6)); opacity: 0; } }
 .pdrawer__head, .pdialog__head { padding: var(--s-4) var(--s-5); border-bottom: 1px solid var(--l-hair); }
@@ -1263,7 +1263,7 @@ a.rrow__hits { text-decoration: underline; text-decoration-color: var(--l-edge-h
 .pdrawer__json { flex: 1 1 auto; margin: 0; padding: var(--s-4) var(--s-5); overflow: auto; background: var(--l-canvas); color: var(--l-ink); font-family: var(--f-mono); font-size: var(--t-1); line-height: var(--lh-base); }
 .pdialog { position: fixed; inset: 0; width: 100%; height: 100%; display: none; place-items: center; }
 .pdialog[open] { display: grid; }
-.pdialog__panel { width: min(32rem, calc(100% - var(--s-6))); max-height: calc(100% - var(--s-7)); display: flex; flex-direction: column; overflow: hidden; border-radius: var(--r-3); background: var(--l-surface); box-shadow: var(--shadow-float); animation: ui-rise var(--m-base) var(--ease-out); }
+.pdialog__panel { width: min(32rem, calc(100% - var(--s-6))); max-height: calc(100% - var(--s-7)); display: flex; flex-direction: column; overflow: hidden; border-radius: var(--r-3); background: var(--l-surface); box-shadow: var(--shadow-float); animation: ui-rise var(--m-base) var(--ease-spring); }
 .pdialog__body { display: grid; gap: var(--s-4); padding: var(--s-5); overflow-y: auto; }
 .pfield { display: grid; gap: var(--s-2); }
 .pfield > span:first-child { color: var(--l-ink); font-size: var(--t-3); font-weight: var(--w-medium); }
@@ -1305,7 +1305,7 @@ a.rrow__hits { text-decoration: underline; text-decoration-color: var(--l-edge-h
   .pdrawer__foot > .pdrawer__uses, .pdrawer__delete.is-locked { display: none; }
   .pdialog__foot { padding-inline: var(--s-4); }
   /* 手机弹层：顶边让出顶栏，高度跟内容走，标题和内容左右 16 / Phone sheets: the top clears the header, the height follows the content, title and body inset 16 */
-  .pdrawer__panel { border-radius: var(--r-3) var(--r-3) 0 0; animation: ui-sheet-in var(--m-base) var(--ease-out); top: auto; bottom: 0; max-height: calc(100% - var(--s-8)); }
+  .pdrawer__panel { border-radius: var(--r-3) var(--r-3) 0 0; animation: ui-sheet-in var(--m-base) var(--ease-spring); top: auto; bottom: 0; max-height: calc(100% - var(--s-8)); }
   .pdrawer__foot .ui-btn--secondary, .pdrawer__foot .ui-btn--primary { min-width: 6rem; }
 }
 .pdialog__foot:has(> .ui-btn:only-child) { padding-block: var(--s-3); }
@@ -1548,7 +1548,7 @@ a.rrow__hits { text-decoration: underline; text-decoration-color: var(--l-edge-h
 .rwi li.is-bad > span { color: var(--l-ink-3); text-decoration: line-through; }
 .rwi small { color: var(--err-l); font-size: var(--t-1); }
 .rw__d .rrow__changed, .gcard__name .rrow__changed { display: inline-block; margin-left: var(--s-2); vertical-align: middle; }
-.rw__row.is-fresh { animation: row-fresh calc(var(--m-spin) * 2) var(--ease-out); }
+.rw__row.is-fresh { animation: row-fresh calc(var(--m-spin) * 2) var(--ease-spring); }
 @media (max-width: 640px) {
   .rw__arrow { display: none; }
   .rw__lead .toolbar__lead { flex: 1 1 0; }
@@ -1809,7 +1809,7 @@ a.rrow__hits { text-decoration: underline; text-decoration-color: var(--l-edge-h
 .hist__empty { margin: 0; padding: var(--s-6) var(--s-5); color: var(--l-ink-3); font-size: var(--t-2); text-align: center; }
 .diffd__panel { width: min(46rem, calc(100% - var(--s-6))); }
 @media (max-width: 640px) {
-  .pdialog__panel { width: 100%; max-height: 88%; border-radius: var(--r-3) var(--r-3) 0 0; animation: ui-sheet-in var(--m-base) var(--ease-out); }
+  .pdialog__panel { width: 100%; max-height: 88%; border-radius: var(--r-3) var(--r-3) 0 0; animation: ui-sheet-in var(--m-base) var(--ease-spring); }
 }
 .diffd__body { gap: var(--s-4); }
 /* 对比的内容是打开以后才读到的：桌面上居中的话，标题会随着内容到来往上跳 100 多；顶端对齐，只往下长（手机是底部抽屉，往上长本来就自然）
@@ -1898,7 +1898,7 @@ a.rrow__hits { text-decoration: underline; text-decoration-color: var(--l-edge-h
 .imp__notes li svg { margin-top: 3px; color: var(--l-ink-3); }
 .imp__notes li.is-warn svg { color: var(--warn-l); }
 @media (max-width: 640px) {
-  .imp { width: 100%; max-height: 88%; border-radius: var(--r-3) var(--r-3) 0 0; animation: ui-sheet-in var(--m-base) var(--ease-out); }
+  .imp { width: 100%; max-height: 88%; border-radius: var(--r-3) var(--r-3) 0 0; animation: ui-sheet-in var(--m-base) var(--ease-spring); }
 }
 @media (max-width: 640px) {
   .imp__notes { max-height: none; }

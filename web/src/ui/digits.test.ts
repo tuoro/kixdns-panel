@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { diffDigits } from './digits'
+import { diffDigits, rollsUp } from './digits'
 
 const changed = (previous: string | null, next: string): string =>
   diffDigits(previous, next).map((cell) => (cell.changed ? '^' : '.')).join('')
@@ -27,5 +27,23 @@ describe('diffDigits', () => {
   it('位数变少时同样右对齐', () => {
     expect(changed('1,002', '998')).toBe('^^^')
     expect(changed('13 ms', '9 ms')).toBe('^...')
+  })
+})
+
+describe('rollsUp', () => {
+  it('按数值比较，不按字符', () => {
+    expect(rollsUp('9,998', '10,001')).toBe(true)
+    expect(rollsUp('10.2', '9.8')).toBe(false)
+    expect(rollsUp('83.6%', '83.5%')).toBe(false)
+    expect(rollsUp('4.2 万', '4.3 万')).toBe(true)
+  })
+
+  it('值不变时按变大算', () => {
+    expect(rollsUp('128,470', '128,470')).toBe(true)
+  })
+
+  it('单位变了或读不出数时按变大算', () => {
+    expect(rollsUp('9,999 万', '1 亿')).toBe(true)
+    expect(rollsUp('—', '12')).toBe(true)
   })
 })
