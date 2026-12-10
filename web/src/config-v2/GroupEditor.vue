@@ -2,6 +2,7 @@
 import { useReturnFocus } from '../composables/useReturnFocus'
 import { Info, Plus, Trash2, X } from '@lucide/vue'
 import UiHelp from '../components/ui/UiHelp.vue'
+import UiList from '../components/ui/UiList.vue'
 import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import UiSelect from '../components/ui/UiSelect.vue'
 import { addressProblem, detectProtocol, ecsProblem, PROTOCOL_LABEL, POLLUTED_CIDRS, withDefaultPort, type Ecs, type Protocol, type UpstreamGroup } from '../config-model/model'
@@ -156,12 +157,14 @@ function remove(): void {
 
         <div class="pfield">
           <label class="pswitch"><span><b>备用组<UiHelp topic="fallback" /></b><small>这个组的回答不能用时，改问另一个组</small></span><span class="ui-switch"><input v-model="fallbackOn" type="checkbox" aria-label="使用备用组"><i></i></span></label>
-          <div v-if="fallbackOn" class="fallback ui-rise">
-            <label class="ui-checkbox"><input v-model="draft.fallback.onError" type="checkbox"><i></i>上游回 SERVFAIL 或 REFUSED</label>
-            <label class="ui-checkbox"><input v-model="draft.fallback.onPolluted" type="checkbox"><i></i><span>结果被污染 <small>{{ POLLUTED_CIDRS.join('、') }}</small></span></label>
-            <div class="pfield__row"><span class="fallback__k">改问</span><UiSelect v-model="draft.fallback.group" class="pfield__grow" :options="otherGroups" label="备用组" /></div>
-            <p class="ui-notice ui-notice--off"><Info :size="16" aria-hidden="true" /><span>上游全部超时或连不上时不会改问备用组：开了「过期后继续用旧结果」先回旧结果，没有就回 SERVFAIL。</span></p>
-          </div>
+          <UiList>
+            <div v-if="fallbackOn" key="fallback" class="fallback">
+              <label class="ui-checkbox"><input v-model="draft.fallback.onError" type="checkbox"><i></i>上游回 SERVFAIL 或 REFUSED</label>
+              <label class="ui-checkbox"><input v-model="draft.fallback.onPolluted" type="checkbox"><i></i><span>结果被污染 <small>{{ POLLUTED_CIDRS.join('、') }}</small></span></label>
+              <div class="pfield__row"><span class="fallback__k">改问</span><UiSelect v-model="draft.fallback.group" class="pfield__grow" :options="otherGroups" label="备用组" /></div>
+              <p class="ui-notice ui-notice--off"><Info :size="16" aria-hidden="true" /><span>上游全部超时或连不上时不会改问备用组：开了「过期后继续用旧结果」先回旧结果，没有就回 SERVFAIL。</span></p>
+            </div>
+          </UiList>
         </div>
         <!-- 不能删除的原因写在内容最后，底栏只放动作（手机）/ Why it cannot be deleted closes the content; the footer holds only actions (phone) -->
         <p v-if="original && users.length" class="pdrawer__uses-body">这个组有 {{ users.length }} 处在用，先把{{ users.length > 1 ? '它们' : '那一处' }}改到别的组才能删除。</p>

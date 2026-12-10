@@ -290,7 +290,7 @@ function saveEntries(): void {
 
 <template>
   <div class="rules">
-    <section v-if="firstRun" class="ui-card onboard ui-rise" aria-labelledby="ob-title">
+    <section v-if="firstRun" class="ui-card onboard" aria-labelledby="ob-title">
       <div class="onboard__main">
         <h2 id="ob-title" class="onboard__title">先定下 DNS 往哪里问</h2>
         <p class="onboard__desc">规则只决定请求交给哪个上游组，上游组里写地址。选一个起点，之后都能改。</p>
@@ -330,7 +330,9 @@ function saveEntries(): void {
         <button class="ui-btn ui-btn--primary" type="button" @click="emit('open', null, null)"><Plus :size="16" aria-hidden="true" />新建规则</button>
       </Teleport>
 
-      <Tester v-if="testing" @close="toggleTester" @matched="onMatched" @quick="quickFromTester" />
+      <UiList>
+        <Tester v-if="testing" key="tester" @close="toggleTester" @matched="onMatched" @quick="quickFromTester" />
+      </UiList>
 
       <section class="ui-card rcard" aria-label="规则列表">
         <div v-if="!phone" class="rcard__tools">

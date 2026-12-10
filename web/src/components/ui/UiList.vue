@@ -1,6 +1,6 @@
 <script lang="ts">
 import { Fragment, TransitionGroup, defineComponent, h, onBeforeUpdate, onMounted, onUpdated, type VNode } from 'vue'
-import { reduced, timing, token } from '../../ui/motion'
+import { hold, reduced, release, timing, token } from '../../ui/motion'
 
 // 列表的增删和换位。不加外层元素，包在 v-for 外面就行，排版一点不变。
 // 换位：换了位置的项滑到新位置。位置按列表自己的容器量，整个列表跟着上面的东西挪了不算换位。
@@ -48,7 +48,6 @@ export default defineComponent({
         { height: '0px', paddingTop: '0px', paddingBottom: '0px', borderTopWidth: '0px', borderBottomWidth: '0px', marginTop: `${-gap}px`, marginBottom: '0px' },
       ]
     }
-    const hold = (item: HTMLElement) => Object.assign(item.style, { overflow: 'clip', boxSizing: 'border-box', minHeight: '0px' })
 
     function enter(el: Element, done: () => void): void {
       const item = el as HTMLElement
@@ -61,7 +60,7 @@ export default defineComponent({
       const [full, none] = space(item)
       hold(item)
       item.animate({ opacity: [0, 1] }, timing('--m-base'))
-      item.animate([none, full], timing('--m-base')).finished.then(() => { Object.assign(item.style, { overflow: '', boxSizing: '', minHeight: '' }); done() }, done)
+      item.animate([none, full], timing('--m-base')).finished.then(() => { release(item); done() }, done)
     }
 
     // 删掉的项钉在原处时，补位的等它淡完 / While a removed item is pinned in place, closing up waits for it to fade

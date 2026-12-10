@@ -873,7 +873,7 @@ a.rrow__hits { text-decoration: underline; text-decoration-color: var(--l-edge-h
 .tile__icon { flex: 0 0 auto; color: var(--l-ink-3); }
 .tile.is-on .tile__icon { color: var(--l-ink); }
 .tile.is-on.is-block .tile__icon { color: var(--err-l); }
-.tiles__params { padding-top: var(--s-2); animation: ui-rise var(--m-base) var(--ease-spring); }
+.tiles__params { padding-top: var(--s-2); }
 /* 上游回答后 / answer check */
 .after__inherit { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-3); color: var(--l-ink-2); font-size: var(--t-2); }
 .after__inherit p { margin: 0; }
@@ -942,9 +942,6 @@ a.rrow__hits { text-decoration: underline; text-decoration-color: var(--l-edge-h
   .editor__spacer { display: none; }
   .editor__keys { display: none; }
   .after__log { margin-left: 0; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .tiles__params { animation: none; }
 }
 .psheet__grab { width: var(--s-6); height: var(--s-1); margin: var(--s-2) auto 0; flex: 0 0 auto; border-radius: var(--r-full); background: var(--l-line-strong); }
 /* 「那么」的五个选项和分段控件一个画法：灰轨道上选中的是一块白，不再是一排描边方块加一个黑框
