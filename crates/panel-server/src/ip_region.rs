@@ -174,8 +174,7 @@ fn mmdb_codes(path: &Path, ips: &[IpAddr]) -> io::Result<Vec<Vec<String>>> {
                 })
                 .and_then(|country| country.iso_code)
                 .filter(|code| !code.is_empty())
-                .map(|code| vec![code.to_ascii_uppercase()])
-                .unwrap_or_default()
+                .map_or_default(|code| vec![code.to_ascii_uppercase()])
         })
         .collect())
 }

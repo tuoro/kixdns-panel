@@ -1430,7 +1430,7 @@ impl ServiceHost for FakeHost {
             self.calls.lock().unwrap().push("Health".to_owned());
             let failing = self
                 .failed_health_checks
-                .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |left| {
+                .try_update(Ordering::SeqCst, Ordering::SeqCst, |left| {
                     left.checked_sub(1)
                 })
                 .is_ok();
@@ -1741,7 +1741,8 @@ async fn rollback_without_a_previous_kernel_is_a_conflict() {
         .unwrap_err();
 
     assert!(matches!(error, UpdateError::Conflict(_)), "{error}");
-    assert!(host.calls().is_empty());
+    let calls = host.calls();
+    assert!(calls.is_empty(), "{calls:?}");
     assert_eq!(
         std::fs::read(&fixture.binary_path).unwrap(),
         fixture.current
@@ -1806,7 +1807,8 @@ async fn update_refuses_a_build_other_than_the_one_the_page_showed() {
         error.reason(),
         "没有更新内核：又发布了更新的版本，点「检查更新」看过后再更新"
     );
-    assert!(host.calls().is_empty());
+    let calls = host.calls();
+    assert!(calls.is_empty(), "{calls:?}");
     assert_eq!(
         std::fs::read(&fixture.binary_path).unwrap(),
         fixture.current
@@ -2513,6 +2515,7 @@ async fn an_image_kernel_never_downgrades_the_one_in_use() {
             std::fs::read(directory.path().join("bin/kixdns")).unwrap(),
             before
         );
-        assert!(host.calls().is_empty());
+        let calls = host.calls();
+        assert!(calls.is_empty(), "{calls:?}");
     }
 }

@@ -470,7 +470,8 @@ mod linux {
                 systemctl_arguments(ServiceAction::Restart, "kixdns.service"),
                 ["restart", "kixdns.service"]
             );
-            assert!(systemctl_arguments(ServiceAction::PanelUpdate, "kixdns.service").is_empty());
+            let arguments = systemctl_arguments(ServiceAction::PanelUpdate, "kixdns.service");
+            assert!(arguments.is_empty(), "{arguments:?}");
         }
 
         #[test]
@@ -480,7 +481,8 @@ mod linux {
             assert_eq!(init_script_verbs(ServiceAction::Start), ["enable", "start"]);
             assert_eq!(init_script_verbs(ServiceAction::Stop), ["stop", "disable"]);
             assert_eq!(init_script_verbs(ServiceAction::Restart), ["restart"]);
-            assert!(init_script_verbs(ServiceAction::PanelUpdate).is_empty());
+            let verbs = init_script_verbs(ServiceAction::PanelUpdate);
+            assert!(verbs.is_empty(), "{verbs:?}");
         }
 
         #[test]

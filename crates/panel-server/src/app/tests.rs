@@ -3691,7 +3691,8 @@ async fn clearing_the_query_ranking_is_audited() {
     };
     let (status, _) = post_empty(&context, "/api/v1/stats/clear").await;
     assert_ne!(status, StatusCode::OK);
-    assert!(stats_audits().await.is_empty());
+    let audits = stats_audits().await;
+    assert!(audits.is_empty(), "{audits:?}");
 
     let listener =
         tokio::net::UnixListener::bind(context.directory.path().join("admin.sock")).unwrap();
@@ -5148,9 +5149,11 @@ async fn the_collector_leaves_a_kernel_without_the_query_log_alone() {
         .tick(&state)
         .await
         .unwrap();
-    assert!(log.lock().unwrap().limits.is_empty());
+    let limits = log.lock().unwrap().limits.clone();
+    assert!(limits.is_empty(), "{limits:?}");
     assert!(!state.querylog.supported());
-    assert!(querylog_items(&state).is_empty());
+    let logged = querylog_items(&state);
+    assert!(logged.is_empty(), "{logged:?}");
 }
 
 async fn wait_for_querylog(context: &AuthenticatedApp, count: usize) -> Value {
@@ -5301,7 +5304,8 @@ async fn the_querylog_endpoints_filter_save_settings_and_clear() {
     assert_eq!(cleared["used_bytes"], 0);
     assert_eq!(cleared["oldest_unix_ms"], Value::Null);
     let page = get_json(&context, "/api/v1/querylog").await;
-    assert!(page["items"].as_array().unwrap().is_empty());
+    let items = page["items"].as_array().unwrap();
+    assert!(items.is_empty(), "{items:?}");
 }
 
 /// 列表参数按项数限，不按整串多长：几十个上游组的 Pipeline 照样能筛；去掉某几个列表的、就是这个域名的也能筛，搜索照旧是包含
@@ -5362,7 +5366,8 @@ async fn querylog_lists_are_capped_by_count_lists_can_be_left_out_and_a_name_mat
         "/api/v1/querylog?exclude_pipelines=main,domain_mapping",
     )
     .await;
-    assert!(ids(&page).is_empty());
+    let found = ids(&page);
+    assert!(found.is_empty(), "{found:?}");
     // 就是这个域名，不分大小写：t.co 不带出 microsoft.com；搜索照旧是包含 / Exactly this name, regardless of case: t.co does not
     // bring microsoft.com along; the search still matches inside names
     let page = get_json(&context, "/api/v1/querylog?qname=T.CO").await;

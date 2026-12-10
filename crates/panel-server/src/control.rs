@@ -1122,8 +1122,7 @@ async fn read_reply(
         .to_vec();
     if !status.is_success() {
         let error = serde_json::from_slice::<KernelErrorEnvelope>(&bytes)
-            .map(|envelope| envelope.error)
-            .unwrap_or_default();
+            .map_or_default(|envelope| envelope.error);
         let message = error.message.unwrap_or_else(|| format!("HTTP {status}"));
         if status == hyper::StatusCode::NOT_FOUND {
             return Err(ControlError::Unsupported(message));
@@ -2356,7 +2355,7 @@ kixdns_upstream_latency_ms_count{upstream="8.8.8.8:53",transport="udp"} 2
             "uptime_seconds":2,"config_generation":3
         }"#;
         let health = decode_versioned_json::<Health>("/v1/health", old_health).unwrap();
-        assert!(health.capabilities.is_empty());
+        assert!(health.capabilities.is_empty(), "{:?}", health.capabilities);
         assert_eq!(health.release_version, None);
 
         // fork 发布的内核没有补丁集，另报日期版本和这一版的提交。

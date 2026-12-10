@@ -369,7 +369,8 @@ fn the_space_cap_drops_the_oldest_and_ids_and_cursor_survive_an_empty_store() {
 
     store.clear().unwrap();
     assert_eq!(store.usage().bytes, 0);
-    assert!(store.read_page(&everything()).items.is_empty());
+    let items = store.read_page(&everything()).items;
+    assert!(items.is_empty(), "{items:?}");
     drop(store);
     let store = QueryLogStore::open(root).unwrap();
     assert_eq!(
@@ -646,7 +647,8 @@ fn rule_and_upstream_filters_match_the_hit_counts() {
         [2],
         "split rules count as one"
     );
-    assert!(only(rule("ads", Some("other"), false)).is_empty());
+    let ads = only(rule("ads", Some("other"), false));
+    assert!(ads.is_empty(), "{ads:?}");
     assert_eq!(only(rule("cdn-check", Some("abroad"), true)), [3]);
     assert!(
         only(rule("poisoned", None, true)).is_empty(),
@@ -1057,7 +1059,8 @@ fn clearing_frees_the_space_even_when_the_state_file_cannot_be_written() {
     // 状态文件的位置被一个非空目录占着，写不进去 / A non-empty directory sits where the state file goes, so it cannot be written
     std::fs::create_dir_all(root.join("state.json/blocked")).unwrap();
     store.clear().unwrap();
-    assert!(segment_files(&root).is_empty());
+    let segments = segment_files(&root);
+    assert!(segments.is_empty(), "{segments:?}");
     assert_eq!(store.usage().bytes, 0);
 }
 
@@ -1093,7 +1096,8 @@ fn a_corrupt_segment_is_skipped_when_opening_and_reading() {
     let bytes = std::fs::read(&newest).unwrap();
     std::fs::write(&newest, &bytes[..bytes.len() / 2]).unwrap();
     let store = QueryLogStore::open(other).unwrap();
-    assert!(store.read_page(&everything()).items.is_empty());
+    let items = store.read_page(&everything()).items;
+    assert!(items.is_empty(), "{items:?}");
 }
 
 #[test]
@@ -1406,7 +1410,8 @@ fn an_expired_newest_segment_goes_even_when_nothing_new_arrives() {
         .unwrap();
     store.maintain(&hour, NOON + 30 * 24 * HOUR_MS).unwrap();
     assert_eq!(store.usage().bytes, 0);
-    assert!(segment_files(&root).is_empty());
+    let segments = segment_files(&root);
+    assert!(segments.is_empty(), "{segments:?}");
     drop(store);
     let store = QueryLogStore::open(root).unwrap();
     assert_eq!(
@@ -1496,7 +1501,7 @@ fn polls_read_only_newer_records_and_the_newest_time_ignores_filters() {
     // 最近一条的时间：筛不到也照样有，重新打开后还在 / The newest time: there even when the filter finds nothing, and
     // still there after reopening
     let nothing = newer(0, 500, Some("nothing.example"));
-    assert!(nothing.items.is_empty());
+    assert!(nothing.items.is_empty(), "{:?}", nothing.items);
     assert_eq!(nothing.newest_unix_ms, Some(NOON + 2 * HOUR_MS + 1_000));
     drop(store);
     let store = QueryLogStore::open(root).unwrap();

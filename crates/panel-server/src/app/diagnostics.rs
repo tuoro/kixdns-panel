@@ -229,8 +229,7 @@ async fn dns_diagnostic(
         .control
         .health()
         .await
-        .map(|health| health.capabilities)
-        .unwrap_or_default();
+        .map_or_default(|health| health.capabilities);
     check_diagnostic_options(&request, &capabilities)?;
     let supports = |name: &str| capabilities.iter().any(|capability| capability == name);
     let supports_trace = supports(DIAGNOSTICS_TRACE_CAPABILITY);
@@ -296,8 +295,7 @@ async fn dns_diagnostic(
                 },
                 request
                     .client_ip
-                    .map(|ip| format!("，客户端 {ip}"))
-                    .unwrap_or_default()
+                    .map_or_default(|ip| format!("，客户端 {ip}"))
             ),
             unix_timestamp(),
         )
