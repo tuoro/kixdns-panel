@@ -49,7 +49,7 @@ jobs:
         if: ${{ !cancelled() }}
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 24.22.1
+          node-version: 26.15.0
 
       # 只看随面板发布的运行时依赖；开发依赖不进安装包。Rust 审计失败时这一步照样跑，一次运行看全两边。
       # Only runtime dependencies ship in the package; dev dependencies do not. This still runs when the

@@ -55,8 +55,8 @@ updates:
           - minor
           - patch
     ignore:
-      # @types/node 的主版本跟着 CI 固定的 Node（24）走，换 Node 主版本时一起改
-      # @types/node's major follows the Node pinned in CI (24) and moves together with it
+      # @types/node 的主版本跟着 CI 固定的 Node（26）走，换 Node 主版本时一起改
+      # @types/node's major follows the Node pinned in CI (26) and moves together with it
       - dependency-name: "@types/node"
         update-types:
           - version-update:semver-major
