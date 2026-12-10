@@ -27,6 +27,7 @@ import SaveBar from '../config-v2/SaveBar.vue'
 import SettingsTab from '../config-v2/SettingsTab.vue'
 import UpstreamsTab from '../config-v2/UpstreamsTab.vue'
 import { useCompact, usePhone, useWide } from '../config-v2/phone'
+import { revealRule } from '../config-v2/reveal'
 import { dialogEdits, dirty, discardOnLeave, sectionEdits, discardWithUndo, editorEdited, importReport, importSource, jsonEdited, model, replaceModel, reportOpen, ui, unsaved } from '../config-v2/store'
 import { applyBusy, bulkDeleting, busy, checkFirst, checkInstead, checkPending, heldLostSave, keepDraftForUpdate, leaveMark, saveBarShown, promiseDraftKept, recheckKernelRefusal, lostWrite, lostWriteWhy, pageLocked, refuseWhileLocked, whenSettledOrLocked, deleting, deferSave, hasPending, origin, rereading, restoredCount, conflict, dropEditsAfterSave, saveInFlight, onlySaving, leavingDuringSave, stayedDuringSave, setViewing, applyError, applyNow, canApplyNow, canCname, capabilityError, currentVersionId, doc, failureCause, hasApplyFailure, headerAction, headerLine, load, loadError, save, loading, pendingVersionId, refreshRuntime, beginOwnWrite, readAfterOwnWrite, readFresh, readQuietly, restartPending, restartRollback, runtimeDown, runtimeStopped, runtimeUnavailable, cnameInUse, cnameUse, runningWarningsNote, startupNote } from '../config-v2/useConfigDocument'
 import { dismissBlocklistToasts } from '../config-v2/useBlocklists'
@@ -120,32 +121,21 @@ function leaveEditorHistory(): Promise<void> {
     router.back()
   })
 }
-// 回到列表后，那一行在视野里并拿到焦点 / Back on the list, the row is in view and has the focus
-function revealRow(id: number | null | undefined, fresh = false): void {
-  if (id === null || id === undefined) return
-  requestAnimationFrame(() => {
-    const row = document.querySelector<HTMLElement>(`[data-rule="${id}"]`)
-    if (!row) return
-    const box = row.getBoundingClientRect()
-    if (box.top < 0 || box.bottom > window.innerHeight) row.scrollIntoView({ block: 'center' })
-    row.querySelector<HTMLElement>('.rrow__main')?.focus({ preventScroll: true })
-    if (fresh) { row.classList.add('is-fresh'); setTimeout(() => row.classList.remove('is-fresh'), 1600) }
-  })
-}
 async function closeRule(): Promise<void> {
   const id = editor.value?.ruleId
   editor.value = null
   await leaveEditorHistory()
-  revealRow(id)
+  revealRule(id)
 }
 async function ruleSaved(rule: Rule, isNew: boolean): Promise<void> {
   editor.value = null
   await leaveEditorHistory()
-  // 手机上编辑器占整页，完成时保存条还看不见：提示里说一句还要保存；桌面上保存条就在旁边，不重复
-  // On a phone the editor fills the page and the save bar is not in view at 完成, so the toast says a save is still due; on desktop the bar sits right there
-  toast.success(`${isNew ? '已添加' : '已更新'}「${ruleTitle(rule)}」${phone.value ? '，保存后生效' : ''}`)
+  // 那一行闪一下就是回应，不再弹提示；手机上编辑器占整页，完成时保存条还看不见，提示里说一句还要保存
+  // The row's flash is the answer, so no toast; on a phone the editor fills the page and the save bar is not in view at 完成, so a toast
+  // says a save is still due
+  if (phone.value) toast.success(`${isNew ? '已添加' : '已更新'}「${ruleTitle(rule)}」，保存后生效`)
   // 焦点回到这一行，键盘接着往下走，不掉到页面开头 / Focus returns to the row so the keyboard carries on from there instead of dropping to the page start
-  revealRow(rule.id, true)
+  revealRule(rule.id, true)
 }
 async function ruleDeleted(rule: Rule, index: number, list: Rule[]): Promise<void> {
   editor.value = null
@@ -759,7 +749,7 @@ onBeforeRouteUpdate(async (to, from) => {
   if (!(await editorRef.value?.confirmDiscard() ?? true)) return false
   const id = editor.value.ruleId
   editor.value = null
-  if (backOut) void router.isReady().then(() => nextTick(() => revealRow(id)))
+  if (backOut) void router.isReady().then(() => nextTick(() => revealRule(id)))
   return true
 })
 // 地址里还带着 ?rule、编辑却已经关了（前进到旧的记录、从编辑里切到别的分区）：把它去掉，地址和页面一致

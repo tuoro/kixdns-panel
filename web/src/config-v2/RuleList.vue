@@ -10,6 +10,7 @@ import { blockLabel, blocklistEntries, conditionsText, outcomePill, outcomeProbl
 import { model, newId } from './store'
 import { blocklists, loadBlocklists } from './useBlocklists'
 import { pageLocked } from './useConfigDocument'
+import { revealRule } from './reveal'
 
 // 一列规则：主列表或一个规则组。最上面是先生效的域名映射（只在主列表），最下面钉着「其余请求」。
 // 拖手柄或用菜单调整顺序；筛选时不能拖，免得把看不见的规则挤乱。
@@ -97,7 +98,8 @@ function act(rule: Rule, value: string): void {
   else if (value === 'duplicate') {
     const copy = { ...JSON.parse(JSON.stringify(rule)) as Rule, id: newId(), name: rule.name.trim() ? `${rule.name} 副本` : '', edited: new Date().toISOString() }
     list.splice(at + 1, 0, copy)
-    toast.success(rule.name.trim() ? `已复制为「${copy.name}」` : '已复制一条，排在它下面')
+    // 副本就排在下面、闪一下，不再弹提示 / The copy sits right below and flashes, so no toast
+    revealRule(copy.id, true)
   } else if (value === 'up') move(at - 1)
   else if (value === 'down') move(at + 1)
   else if (value === 'top') move(0)

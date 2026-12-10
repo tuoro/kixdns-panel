@@ -28,7 +28,10 @@ test('新配置页：读入、快速添加、打开、保存并应用 @responsiv
   await expect(name).toHaveAttribute('placeholder', /example\.org/)
   await name.fill('示例站点')
   await page.getByRole('button', { name: '完成', exact: true }).click()
-  await expect(page.locator('.toast', { hasText: '已更新「示例站点」' })).toBeVisible()
+  // 桌面上那一行闪一下就是回应；手机上保存条看不见，提示说还要保存 / On desktop the row's flash is the answer; on a phone the save bar is out
+  // of view, so a toast says a save is still due
+  if (mobile) await expect(page.locator('.toast', { hasText: '已更新「示例站点」，保存后生效' })).toBeVisible()
+  else await expect(row).toHaveClass(/is-fresh/)
   await expect(row).toContainText('示例站点')
   // 保存：先校验再写入，保存条说「已生效 · 版本 #N」，页头版本跟着变 / Save: validate then write; the bar says 已生效 · 版本 #N and the header version follows
   await page.getByRole('button', { name: '保存并应用', exact: true }).click()
