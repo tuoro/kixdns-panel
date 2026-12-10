@@ -30,7 +30,7 @@ regex-syntax = "0.8"
 # TLS to the internet: rustls with ring (rustls-no-provider plus rustls below), trusting only the Mozilla roots of
 # webpki-root-certs, see src/http_client.rs
 reqwest = { version = "0.13", default-features = false, features = ["json", "rustls-no-provider", "stream"] }
-rusqlite = { version = "0.43", features = ["bundled"] }
+rusqlite = { version = "0.44", features = ["bundled"] }
 rustls = { version = "0.23", default-features = false, features = ["ring"] }
 secrecy = "0.10"
 semver = "1"
