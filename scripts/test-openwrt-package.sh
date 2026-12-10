@@ -73,7 +73,31 @@ hung() {
   printf '\n---- 容器里的进程 / processes in the container ----\n' >&2
   timeout 20 docker top "${NAME}" -eo pid,ppid,stat,etime,args >&2 ||
     printf '（没有打完 / did not finish: exit %s）\n' "$?" >&2
+  waits
   exit 1
+}
+
+# 卡住的几次都是 ubus 不应答，procd、netifd、logd 一起不回：从宿主机看 ubus 两头和这几个服务在内核里等什么（状态、等待点、
+# 系统调用、内核栈），再看容器里 unix 套接字的积压。这些要 root，CI 上有免密码 sudo；别处读不到就照实说一句，不卡住收尾
+# Every hang so far was ubus going unanswered, with procd, netifd and logd silent at once: from the host, see what both ends of
+# ubus and these services wait for in the kernel (state, wait channel, system call, kernel stack), then the backlog on the
+# container's unix sockets. These need root, which CI has through passwordless sudo; elsewhere an unreadable one is said as
+# such, and nothing holds up the cleanup
+waits() {
+  local pid comm ubusd=''
+  printf '\n---- 这几个进程在内核里等什么 / what these processes wait for in the kernel ----\n' >&2
+  while read -r pid comm; do
+    [[ ${comm} == ubusd ]] && ubusd=${pid}
+    printf '\n# %s（宿主机 pid / host pid %s）\n' "${comm}" "${pid}" >&2
+    timeout 5 sudo -n grep -h '^State:' "/proc/${pid}/status" >&2 2>/dev/null || printf 'State: 读不到 / unreadable\n' >&2
+    printf 'wchan: %s\n' "$(timeout 5 sudo -n cat "/proc/${pid}/wchan" 2>/dev/null || echo '读不到 / unreadable')" >&2
+    printf 'syscall: %s\n' "$(timeout 5 sudo -n cat "/proc/${pid}/syscall" 2>/dev/null || echo '读不到 / unreadable')" >&2
+    timeout 5 sudo -n cat "/proc/${pid}/stack" >&2 2>/dev/null || printf '内核栈读不到 / kernel stack unreadable\n' >&2
+  done < <(timeout 20 docker top "${NAME}" -eo pid,comm 2>/dev/null |
+    awk 'NR > 1 && $2 ~ /^(ubusd|ubus|procd|logd|logread|netifd|rpcd|dnsmasq|ujail)$/ { print $1, $2 }')
+  [[ -n ${ubusd} ]] || return 0
+  printf '\n---- 容器里 unix 套接字的积压 / backlog on the container unix sockets (ss -xp) ----\n' >&2
+  timeout 10 sudo -n nsenter -t "${ubusd}" -n ss -xp >&2 2>/dev/null || printf '（没有打完 / did not finish: exit %s）\n' "$?" >&2
 }
 
 # 在容器里跑一段 sh，最多 OWRT_TIMEOUT 秒 / Run a piece of sh inside the container, for at most OWRT_TIMEOUT seconds
