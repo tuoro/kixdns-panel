@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ArrowUpDown, ChevronDown, Plus, X } from '@lucide/vue'
 import { computed, reactive, ref, toRaw, useId } from 'vue'
+import UiList from '../ui/UiList.vue'
 import UiMenu from '../ui/UiMenu.vue'
 import UiSelect from '../ui/UiSelect.vue'
 import UiUrlField from '../ui/UiUrlField.vue'
@@ -247,17 +248,19 @@ function move(index: number, direction: string): void {
         <div v-if="action.type === 'forward'" class="ui-rows__sub">
           <UiSelect v-model="action.transport" size="sm" class="action-transport" :options="transportOptions(action)" :label="`动作 ${index + 1} 传输协议`" />
           <button class="ui-btn ui-btn--text ui-btn--sm action-ecs-toggle" type="button" :aria-expanded="ecsOpen(action)" :aria-controls="fieldId(index, 'ecs')" @click="toggleEcs(action)">客户端子网：{{ action.ecs ? '已设置' : '未设置' }}<ChevronDown class="ui-btn__chev" :size="14" aria-hidden="true" /></button>
-          <div v-if="ecsOpen(action)" :id="fieldId(index, 'ecs')" class="action-ecs ui-rise">
-            <UiSelect :model-value="action.ecs?.mode ?? ''" :options="ecsOptions" :label="`动作 ${index + 1} 客户端子网`" @update:model-value="changeEcs(action, $event)" />
-            <template v-if="action.ecs?.mode === 'from_client_ip'">
-              <label class="ui-input is-num"><input type="number" :value="action.ecs.prefix_v4" min="0" max="32" aria-label="ECS IPv4 前缀" placeholder="24" @input="setEcsNumber(action, 'prefix_v4', $event)"><em class="ui-setrow__unit">IPv4</em></label>
-              <label class="ui-input is-num"><input type="number" :value="action.ecs.prefix_v6" min="0" max="128" aria-label="ECS IPv6 前缀" placeholder="56" @input="setEcsNumber(action, 'prefix_v6', $event)"><em class="ui-setrow__unit">IPv6</em></label>
-            </template>
-            <template v-if="action.ecs?.mode === 'static'">
-              <label class="ui-input"><input v-model="action.ecs.ip" type="text" aria-label="ECS 固定 IP" placeholder="192.168.1.0"></label>
-              <label class="ui-input is-num"><input type="number" :value="action.ecs.prefix" min="0" max="128" aria-label="ECS 固定前缀" placeholder="24" @input="setEcsNumber(action, 'prefix', $event)"><em class="ui-setrow__unit">位</em></label>
-            </template>
-          </div>
+          <UiList>
+            <div v-if="ecsOpen(action)" key="ecs" :id="fieldId(index, 'ecs')" class="action-ecs">
+              <UiSelect :model-value="action.ecs?.mode ?? ''" :options="ecsOptions" :label="`动作 ${index + 1} 客户端子网`" @update:model-value="changeEcs(action, $event)" />
+              <template v-if="action.ecs?.mode === 'from_client_ip'">
+                <label class="ui-input is-num"><input type="number" :value="action.ecs.prefix_v4" min="0" max="32" aria-label="ECS IPv4 前缀" placeholder="24" @input="setEcsNumber(action, 'prefix_v4', $event)"><em class="ui-setrow__unit">IPv4</em></label>
+                <label class="ui-input is-num"><input type="number" :value="action.ecs.prefix_v6" min="0" max="128" aria-label="ECS IPv6 前缀" placeholder="56" @input="setEcsNumber(action, 'prefix_v6', $event)"><em class="ui-setrow__unit">IPv6</em></label>
+              </template>
+              <template v-if="action.ecs?.mode === 'static'">
+                <label class="ui-input"><input v-model="action.ecs.ip" type="text" aria-label="ECS 固定 IP" placeholder="192.168.1.0"></label>
+                <label class="ui-input is-num"><input type="number" :value="action.ecs.prefix" min="0" max="128" aria-label="ECS 固定前缀" placeholder="24" @input="setEcsNumber(action, 'prefix', $event)"><em class="ui-setrow__unit">位</em></label>
+              </template>
+            </div>
+          </UiList>
         </div>
       </div>
     </div>

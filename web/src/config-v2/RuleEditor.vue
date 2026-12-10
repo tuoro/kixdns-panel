@@ -10,6 +10,8 @@ import { useBarHeight } from '../composables/useBarHeight'
 import { useToast } from '../composables/useToast'
 import UiTabs from '../components/ui/UiTabs.vue'
 import UiHelp from '../components/ui/UiHelp.vue'
+import UiList from '../components/ui/UiList.vue'
+import { vSwap } from '../ui/motion'
 import { REQUEST_ORDER, RESPONSE_ORDER } from '../config-model/condKinds'
 import { toDnf, toTree, treeText, type CondTree } from '../config-model/condTree'
 import { actionFieldErrors, matcherFieldErrors, negationProblem } from '../config-editor/field-validation'
@@ -475,68 +477,76 @@ watch(() => draft.outcome.type, (type) => { if (type !== 'upstream') showErrors.
                 <b>{{ o.title }}</b><small class="visually-hidden">{{ o.desc }}</small>
               </label>
             </div>
-            <OutcomeParams v-if="draft.outcome.type !== 'continue'" :key="draft.outcome.type" v-model="draft.outcome as Outcome" class="tiles__params" :show-errors="showErrors" label="结果" @edit-group="emit('editGroup', $event)" />
-            <p v-else class="oparams__note tiles__params">这条规则不决定结果，请求接着往下走。常和下面的「记录日志」一起用，只记录某些请求。</p>
+            <!-- 换一种结果：下面的参数换掉，高度平滑变过去 / Another outcome: the parameters below swap and the height eases over -->
+            <div v-swap.block="draft.outcome.type" class="tiles__params">
+              <OutcomeParams v-if="draft.outcome.type !== 'continue'" :key="draft.outcome.type" v-model="draft.outcome as Outcome" :show-errors="showErrors" label="结果" @edit-group="emit('editGroup', $event)" />
+              <p v-else class="oparams__note">这条规则不决定结果，请求接着往下走。常和下面的「记录日志」一起用，只记录某些请求。</p>
+            </div>
             </template>
           </div>
         </section>
 
-        <section v-if="!draft.raw && draft.outcome.type === 'upstream'" class="ecard" :class="{ 'ui-card': !inspector, 'is-folded': inspector && !open.after }" aria-labelledby="ec-after">
-          <header v-if="inspector" class="ecard__head ecard__head--fold ecard__head--stretch" :class="{ 'is-open': open.after }"><h2 id="ec-after" class="ecard__title"><button class="ecard__fold-btn" type="button" :aria-expanded="open.after" aria-controls="ec-after-body" aria-describedby="ec-after-sum" @click="open.after = !open.after">回答后检查</button></h2><UiHelp topic="after" /><span id="ec-after-sum" class="ecard__sum">{{ afterSummary }}</span><ChevronRight class="ecard__chev" :size="16" aria-hidden="true" /></header>
-          <header v-else class="ecard__head"><h2 id="ec-after" class="ecard__title">回答后检查<UiHelp topic="after" /></h2><p class="ecard__desc">拿到上游的回答后、发给客户端前再检查一次，比如结果被污染时改问别的组。</p></header>
-          <div v-show="!inspector || open.after" id="ec-after-body" class="ecard__body">
-            <UiTabs v-model="draft.response.mode" :items="responseModes" label="回答后检查" variant="segment" />
-            <div v-if="draft.response.mode === 'inherit'" class="after__inherit">
-              <p v-if="upstreamGroup && fallbackSentence(model, upstreamGroup)">「{{ upstreamGroup.name }}」组：{{ fallbackSentence(model, upstreamGroup) }}</p>
-              <p v-else-if="upstreamGroup">「{{ upstreamGroup.name }}」组没设备用，上游回什么就返回什么。</p>
-              <button v-if="upstreamGroup" class="ui-link" type="button" @click="emit('editGroup', upstreamGroup.id)">在上游组里修改</button>
-            </div>
-            <div v-else-if="draft.response.mode === 'off'" class="after__inherit"><p>不检查，上游回什么就返回什么{{ upstreamGroup && fallbackSentence(model, upstreamGroup) ? `；「${upstreamGroup.name}」组的备用对这条规则也不生效` : '' }}。</p></div>
-            <div v-else class="after__custom">
-              <div v-if="!draft.response.conditions.length" class="presets">
-                <span class="presets__label">常用</span>
-                <button v-for="p in PRESETS" :key="p.label" class="ui-btn ui-btn--secondary ui-btn--sm" type="button" @click="p.apply">{{ p.label }}</button>
-              </div>
-              <!-- 回答条件用同一种表单，只是不能分组：内核在这里只认一层「全部 / 任一」 / Answer conditions use the same form without groups: the kernel reads a single all / any level here -->
-              <CondForm :model-value="{ match: draft.response.match, items: draft.response.conditions }" :order="RESPONSE_ORDER" :fields="RESPONSE_FIELD" :groups="false" :lead="['回答满足以下', '条件时']" empty="" :show-errors="showErrors" @update:model-value="draft.response.match = $event.match; draft.response.conditions = $event.items as ResponseCondition[]" />
-              <template v-if="phone">
-                <button class="crow" :class="{ 'is-bad': wrong('then') }" type="button" aria-label="修改满足时怎么做" @click="sheet = 'then'"><span class="crow__text"><span class="crow__head"><i class="crow__join">然后</i><b>{{ remedySentence(model, draft.response.then) }}</b></span><span v-if="draft.response.thenLog" class="crow__vals">同时记一条{{ levelLabel(draft.response.thenLog) }}日志</span></span><ChevronRight class="crow__chev" :size="16" aria-hidden="true" /></button>
-                <PhoneSheet v-if="sheet === 'then'" title="满足时" @close="sheet = null">
-                  <div class="pfield"><span>怎么做</span><UiSelect :model-value="draft.response.then.type" :options="thenKinds" label="满足时怎么做" @update:model-value="draft.response.then = remedyOf($event)" /></div>
-                  <OutcomeParams v-model="draft.response.then" :show-errors="showErrors" label="然后" @edit-group="sheet = null; emit('editGroup', $event)" />
-                  <div class="after__log">
+        <!-- 只有交给上游时才有：换成别的结果时收起，换回来时撑开 / Only there when handing to an upstream: it closes when the outcome changes and opens again on the way back -->
+        <UiList>
+          <section v-if="!draft.raw && draft.outcome.type === 'upstream'" key="after" class="ecard" :class="{ 'ui-card': !inspector, 'is-folded': inspector && !open.after }" aria-labelledby="ec-after">
+            <header v-if="inspector" class="ecard__head ecard__head--fold ecard__head--stretch" :class="{ 'is-open': open.after }"><h2 id="ec-after" class="ecard__title"><button class="ecard__fold-btn" type="button" :aria-expanded="open.after" aria-controls="ec-after-body" aria-describedby="ec-after-sum" @click="open.after = !open.after">回答后检查</button></h2><UiHelp topic="after" /><span id="ec-after-sum" class="ecard__sum">{{ afterSummary }}</span><ChevronRight class="ecard__chev" :size="16" aria-hidden="true" /></header>
+            <header v-else class="ecard__head"><h2 id="ec-after" class="ecard__title">回答后检查<UiHelp topic="after" /></h2><p class="ecard__desc">拿到上游的回答后、发给客户端前再检查一次，比如结果被污染时改问别的组。</p></header>
+            <div v-show="!inspector || open.after" id="ec-after-body" class="ecard__body">
+              <UiTabs v-model="draft.response.mode" :items="responseModes" label="回答后检查" variant="segment" />
+              <div v-swap.block="draft.response.mode">
+                <div v-if="draft.response.mode === 'inherit'" class="after__inherit">
+                  <p v-if="upstreamGroup && fallbackSentence(model, upstreamGroup)">「{{ upstreamGroup.name }}」组：{{ fallbackSentence(model, upstreamGroup) }}</p>
+                  <p v-else-if="upstreamGroup">「{{ upstreamGroup.name }}」组没设备用，上游回什么就返回什么。</p>
+                  <button v-if="upstreamGroup" class="ui-link" type="button" @click="emit('editGroup', upstreamGroup.id)">在上游组里修改</button>
+                </div>
+                <div v-else-if="draft.response.mode === 'off'" class="after__inherit"><p>不检查，上游回什么就返回什么{{ upstreamGroup && fallbackSentence(model, upstreamGroup) ? `；「${upstreamGroup.name}」组的备用对这条规则也不生效` : '' }}。</p></div>
+                <div v-else class="after__custom">
+                  <div v-if="!draft.response.conditions.length" class="presets">
+                    <span class="presets__label">常用</span>
+                    <button v-for="p in PRESETS" :key="p.label" class="ui-btn ui-btn--secondary ui-btn--sm" type="button" @click="p.apply">{{ p.label }}</button>
+                  </div>
+                  <!-- 回答条件用同一种表单，只是不能分组：内核在这里只认一层「全部 / 任一」 / Answer conditions use the same form without groups: the kernel reads a single all / any level here -->
+                  <CondForm :model-value="{ match: draft.response.match, items: draft.response.conditions }" :order="RESPONSE_ORDER" :fields="RESPONSE_FIELD" :groups="false" :lead="['回答满足以下', '条件时']" empty="" :show-errors="showErrors" @update:model-value="draft.response.match = $event.match; draft.response.conditions = $event.items as ResponseCondition[]" />
+                  <template v-if="phone">
+                    <button class="crow" :class="{ 'is-bad': wrong('then') }" type="button" aria-label="修改满足时怎么做" @click="sheet = 'then'"><span class="crow__text"><span class="crow__head"><i class="crow__join">然后</i><b>{{ remedySentence(model, draft.response.then) }}</b></span><span v-if="draft.response.thenLog" class="crow__vals">同时记一条{{ levelLabel(draft.response.thenLog) }}日志</span></span><ChevronRight class="crow__chev" :size="16" aria-hidden="true" /></button>
+                    <PhoneSheet v-if="sheet === 'then'" title="满足时" @close="sheet = null">
+                      <div class="pfield"><span>怎么做</span><UiSelect :model-value="draft.response.then.type" :options="thenKinds" label="满足时怎么做" @update:model-value="draft.response.then = remedyOf($event)" /></div>
+                      <OutcomeParams v-model="draft.response.then" :show-errors="showErrors" label="然后" @edit-group="sheet = null; emit('editGroup', $event)" />
+                      <div class="after__log">
+                        <label class="ui-checkbox"><input type="checkbox" :checked="Boolean(draft.response.thenLog)" @change="draft.response.thenLog = ($event.target as HTMLInputElement).checked ? 'warn' : null"><i></i>同时记一条日志</label>
+                        <UiSelect v-if="draft.response.thenLog" v-model="draft.response.thenLog" class="erow__level" :options="levels" label="回答检查的日志级别" size="sm" />
+                      </div>
+                    </PhoneSheet>
+                  </template>
+                  <div v-else class="after__then">
+                    <span class="after__k">然后</span>
+                    <UiSelect class="after__kind" :model-value="draft.response.then.type" :options="thenKinds" label="满足时怎么做" @update:model-value="draft.response.then = remedyOf($event)" />
+                    <OutcomeParams v-model="draft.response.then" v-swap.block="draft.response.then.type" class="after__params" :show-errors="showErrors" label="然后" @edit-group="emit('editGroup', $event)" />
+                  </div>
+                  <div v-if="!phone" class="after__log">
                     <label class="ui-checkbox"><input type="checkbox" :checked="Boolean(draft.response.thenLog)" @change="draft.response.thenLog = ($event.target as HTMLInputElement).checked ? 'warn' : null"><i></i>同时记一条日志</label>
                     <UiSelect v-if="draft.response.thenLog" v-model="draft.response.thenLog" class="erow__level" :options="levels" label="回答检查的日志级别" size="sm" />
                   </div>
-                </PhoneSheet>
-              </template>
-              <div v-else class="after__then">
-                <span class="after__k">然后</span>
-                <UiSelect class="after__kind" :model-value="draft.response.then.type" :options="thenKinds" label="满足时怎么做" @update:model-value="draft.response.then = remedyOf($event)" />
-                <OutcomeParams v-model="draft.response.then" class="after__params" :show-errors="showErrors" label="然后" @edit-group="emit('editGroup', $event)" />
+                  <template v-if="phone">
+                    <button class="crow" :class="{ 'is-bad': wrong('otherwise') }" type="button" aria-label="修改不满足或没有回答时怎么做" @click="sheet = 'otherwise'"><span class="crow__text"><span class="crow__head"><i class="crow__join">否则</i><b>{{ remedySentence(model, draft.response.otherwise) }}</b></span></span><ChevronRight class="crow__chev" :size="16" aria-hidden="true" /></button>
+                    <PhoneSheet v-if="sheet === 'otherwise'" title="不满足或没有回答时" @close="sheet = null">
+                      <div class="pfield"><span>怎么做</span><UiSelect :model-value="draft.response.otherwise.type" :options="elseKinds" label="不满足或没有回答时怎么做" @update:model-value="draft.response.otherwise = remedyOf($event)" /></div>
+                      <OutcomeParams v-if="draft.response.otherwise.type !== 'none'" v-model="draft.response.otherwise" :show-errors="showErrors" label="否则" @edit-group="sheet = null; emit('editGroup', $event)" />
+                    </PhoneSheet>
+                  </template>
+                  <div v-else class="after__then">
+                    <span class="after__k">否则</span>
+                    <UiSelect class="after__kind" :model-value="draft.response.otherwise.type" :options="elseKinds" label="不满足或没有回答时怎么做" @update:model-value="draft.response.otherwise = remedyOf($event)" />
+                    <OutcomeParams v-if="draft.response.otherwise.type !== 'none'" v-model="draft.response.otherwise" class="after__params" :show-errors="showErrors" label="否则" @edit-group="emit('editGroup', $event)" />
+                  </div>
+                </div>
               </div>
-              <div v-if="!phone" class="after__log">
-                <label class="ui-checkbox"><input type="checkbox" :checked="Boolean(draft.response.thenLog)" @change="draft.response.thenLog = ($event.target as HTMLInputElement).checked ? 'warn' : null"><i></i>同时记一条日志</label>
-                <UiSelect v-if="draft.response.thenLog" v-model="draft.response.thenLog" class="erow__level" :options="levels" label="回答检查的日志级别" size="sm" />
-              </div>
-              <template v-if="phone">
-                <button class="crow" :class="{ 'is-bad': wrong('otherwise') }" type="button" aria-label="修改不满足或没有回答时怎么做" @click="sheet = 'otherwise'"><span class="crow__text"><span class="crow__head"><i class="crow__join">否则</i><b>{{ remedySentence(model, draft.response.otherwise) }}</b></span></span><ChevronRight class="crow__chev" :size="16" aria-hidden="true" /></button>
-                <PhoneSheet v-if="sheet === 'otherwise'" title="不满足或没有回答时" @close="sheet = null">
-                  <div class="pfield"><span>怎么做</span><UiSelect :model-value="draft.response.otherwise.type" :options="elseKinds" label="不满足或没有回答时怎么做" @update:model-value="draft.response.otherwise = remedyOf($event)" /></div>
-                  <OutcomeParams v-if="draft.response.otherwise.type !== 'none'" v-model="draft.response.otherwise" :show-errors="showErrors" label="否则" @edit-group="sheet = null; emit('editGroup', $event)" />
-                </PhoneSheet>
-              </template>
-              <div v-else class="after__then">
-                <span class="after__k">否则</span>
-                <UiSelect class="after__kind" :model-value="draft.response.otherwise.type" :options="elseKinds" label="不满足或没有回答时怎么做" @update:model-value="draft.response.otherwise = remedyOf($event)" />
-                <OutcomeParams v-if="draft.response.otherwise.type !== 'none'" v-model="draft.response.otherwise" class="after__params" :show-errors="showErrors" label="否则" @edit-group="emit('editGroup', $event)" />
-              </div>
+              <!-- 和内核一样：上游全都没回时，单独设了「否则」就按「否则」做（内核的 response_actions_on_miss）；没设就先回过期的旧结果，再回 SERVFAIL
+                   As the kernel does: when no upstream answers, a custom 「否则」 runs (the kernel's response_actions_on_miss); without one a stale answer goes first, then SERVFAIL -->
+              <p class="ui-notice ui-notice--off after__limit"><Info :size="16" aria-hidden="true" /><span>{{ afterLimit }}</span></p>
             </div>
-            <!-- 和内核一样：上游全都没回时，单独设了「否则」就按「否则」做（内核的 response_actions_on_miss）；没设就先回过期的旧结果，再回 SERVFAIL
-                 As the kernel does: when no upstream answers, a custom 「否则」 runs (the kernel's response_actions_on_miss); without one a stale answer goes first, then SERVFAIL -->
-            <p class="ui-notice ui-notice--off after__limit"><Info :size="16" aria-hidden="true" /><span>{{ afterLimit }}</span></p>
-          </div>
-        </section>
+          </section>
+        </UiList>
 
         <section class="ecard" :class="{ 'ui-card': !inspector, 'is-folded': inspector && !open.more }" aria-labelledby="ec-more">
           <header v-if="inspector" class="ecard__head ecard__head--fold"><button class="ecard__fold" type="button" :aria-expanded="open.more" aria-controls="ec-more-body" @click="open.more = !open.more"><h2 id="ec-more" class="ecard__title">更多</h2><span class="ecard__sum">{{ moreSummary }}</span><ChevronRight class="ecard__chev" :size="16" aria-hidden="true" /></button></header>

@@ -132,7 +132,7 @@ const rows = computed(() => {
 </script>
 
 <template>
-  <section class="ui-card tester ui-rise" aria-label="测试域名">
+  <section class="ui-card tester" aria-label="测试域名">
     <form class="tester__inputs" @submit.prevent="run">
       <label class="ui-input tester__domain"><input ref="domainInput" v-model="domain" aria-label="要测试的域名" placeholder="www.example.com" autocapitalize="off" spellcheck="false"></label>
       <UiSelect v-model="qtype" class="tester__qtype" :options="qtypes" label="查询类型" />

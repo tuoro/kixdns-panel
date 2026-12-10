@@ -7,6 +7,7 @@ import { SETTING_SECTIONS, geoSummary, settingSections, settingVisible, type Set
 import type { GlobalSettings } from '../../config-editor/types'
 import GeoDataEditor from './GeoDataEditor.vue'
 import UiDotText from '../ui/UiDotText.vue'
+import { vSwap } from '../../ui/motion'
 
 const settings = defineModel<GlobalSettings>({ required: true })
 // 配置格式版本不在 settings 里；它只有一项，放在「基础与监听」最后，不单独成组。
@@ -286,13 +287,15 @@ function removeListItem(field: SettingField, index: number): void {
       </button>
     </nav>
 
-    <div class="settings-pane">
+    <!-- 换一组设置：高度平滑变过去，内容淡入；搜索时一边打字一边变，不做 / Another group of settings: the height eases over and the content
+         fades in; not while a search changes it keystroke by keystroke -->
+    <div v-swap.block="query ? '' : current" class="settings-pane">
       <button v-if="isMobile && !query" class="ui-btn ui-btn--text settings-back" type="button" @click="mobileOpen = false"><ChevronLeft :size="16" />全部设置</button>
       <div v-if="query && !visibleSections.length && !tailMatches" class="settings-empty"><strong>没有找到匹配的设置</strong><p>试试「缓存」「超时」，也可以搜配置文件里的字段名。</p><button class="ui-btn ui-btn--secondary ui-btn--sm" type="button" @click="clearSearch">清除搜索</button></div>
 
       <!-- 搜索时列出所有分组里的匹配，一个分组一段；平时只显示选中的那一组。
            While searching, every group's matches, one block per group; otherwise only the selected group. -->
-      <section v-for="section in paneSections" :key="section.id" class="settings-group" :class="{ 'ui-rise': !query }">
+      <section v-for="section in paneSections" :key="section.id" class="settings-group">
         <!-- 搜索结果里每组的标题也是区块标题，和平时一组的标题一样：和下面的设置名差了字号，不只差字重（规范 1.7，审计 T10）
              Each group heading in search results is a section title, as for a single group: it differs from the setting names in size, not only weight (spec 1.7, audit T10) -->
         <header class="settings-group__head settings-group__head--lead"><h2 tabindex="-1" data-focus-landing>{{ section.title }}</h2><p v-if="section.description" class="settings-group__desc">{{ section.description }}</p></header>
@@ -330,11 +333,11 @@ function removeListItem(field: SettingField, index: number): void {
         </div>
       </section>
 
-      <div v-if="!query && lead && current === lead.id" :key="current" class="ui-rise">
+      <div v-if="!query && lead && current === lead.id">
         <header class="settings-group__head settings-group__head--lead"><h2>{{ lead.title }}<UiHelp v-if="lead.help" :topic="lead.help" /></h2><p v-if="lead.description" class="settings-group__desc">{{ lead.description }}</p></header>
         <div class="settings-rows"><slot name="lead" /></div>
       </div>
-      <section v-if="tail && ((!query && current === tail.id) || tailMatches)" :key="`tail-${current}`" class="settings-group" :class="{ 'ui-rise': !query }">
+      <section v-if="tail && ((!query && current === tail.id) || tailMatches)" :key="`tail-${current}`" class="settings-group">
         <!-- 这一组自己的操作（保存）放在标题行右边：下面的框出错、多出几行时它不跟着动，点下去不会落空
              The group's own action (save) sits on the right of the heading row: when an error adds lines below, it stays put,
              so a press never misses -->
@@ -344,7 +347,7 @@ function removeListItem(field: SettingField, index: number): void {
         </header>
         <slot name="tail" />
       </section>
-      <div v-if="!query && current === 'geo'" :key="current" class="ui-rise">
+      <div v-if="!query && current === 'geo'">
         <header class="settings-group__head settings-group__head--lead"><h2 tabindex="-1" data-focus-landing>{{ currentGroup.title }}</h2><p v-if="currentGroup.description" class="settings-group__desc">{{ currentGroup.description }}</p></header>
         <GeoDataEditor v-model="settings" :changed="changed" />
       </div>

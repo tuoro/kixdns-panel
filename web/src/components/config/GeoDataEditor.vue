@@ -10,6 +10,7 @@ import {
   TriangleAlert,
   X,
 } from '@lucide/vue'
+import UiList from '../ui/UiList.vue'
 import UiSelect from '../ui/UiSelect.vue'
 import UiTabs from '../ui/UiTabs.vue'
 import UiUrlField from '../ui/UiUrlField.vue'
@@ -402,7 +403,9 @@ onBeforeUnmount(clearSyncNotice)
       <!-- 内核不认面板的配置块时自动更新次次都会被拒：照实说，给去更新内核的链接 / With the kernel not taking the panel's block every automatic update is
            refused: say so, with a link to update the kernel -->
       <p v-if="schedule.last_error" class="geo-note geo-note--err"><TriangleAlert :size="14" aria-hidden="true" /><span>上次自动更新失败：{{ panelBlockWords(schedule.last_error) }}<template v-if="saysPanelBlock(panelBlockWords(schedule.last_error))"><RouterLink class="ui-link kernel-update-link" :to="KERNEL_UPDATE">{{ KERNEL_UPDATE_LABEL }}</RouterLink></template></span></p>
-      <p v-if="syncNotice" class="geo-note geo-note--ok ui-rise" role="status" aria-live="polite"><CircleCheck :size="14" aria-hidden="true" />{{ syncNotice }}</p>
+      <UiList>
+        <p v-if="syncNotice" key="sync" class="geo-note geo-note--ok" role="status" aria-live="polite"><CircleCheck :size="14" aria-hidden="true" />{{ syncNotice }}</p>
+      </UiList>
       <p v-if="statusError" :key="statusError" class="geo-note geo-note--err ui-shake" role="alert"><TriangleAlert :size="14" aria-hidden="true" />{{ statusError }}</p>
     </template>
 

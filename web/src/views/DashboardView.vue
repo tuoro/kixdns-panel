@@ -27,6 +27,7 @@ import { HEALTH_LABELS, cacheComposition, flowView, rcodeDistribution, latencyBa
 import type { ShareRow, UpstreamHealth } from '../dashboard-presentation'
 import { dashboardRuntimeState, emptyOverview, emptyQueryStats, hasStaleDashboardData, supportsQueryStats, supportsUpstreamPrecision } from '../dashboard-state'
 import { lastBucketUnfinished, sparkline, trendEnd, trendIsLive } from '../trend'
+import { vSwap } from '../ui/motion'
 import { softBreakParts } from '../ui/soft-breaks'
 import { errorMessage, formatDuration, formatNumber, formatPercent, shortHash, upstreamSuccessRate } from '../utils'
 import GlueText from '../config-v2/GlueText.vue'
@@ -866,7 +867,8 @@ onBeforeUnmount(() => {
       <div class="overview-skeleton-col"><i class="sk overview-skeleton-stat"></i><i class="sk overview-skeleton-bars"></i></div>
       <div class="overview-skeleton-col"><i class="sk overview-skeleton-list"></i><i class="sk overview-skeleton-list"></i></div>
     </div>
-    <template v-else-if="displayOverview">
+    <!-- 换页签：高度平滑变过去，内容淡入 / Another tab: the height eases over and the content fades in -->
+    <div v-else-if="displayOverview" v-swap.block="activeView">
       <section id="overview-panel-runtime" v-show="activeView === 'runtime'" class="overview-view" role="tabpanel" aria-labelledby="overview-tab-runtime" tabindex="0">
         <div class="overview-grid" :class="{ 'is-empty': !overview }">
           <div class="overview-col">
@@ -1132,7 +1134,7 @@ onBeforeUnmount(() => {
         </section>
         <UiEmpty v-else :icon="ListChecks" title="还没有规则命中过" desc="规则命中后，这里按命中次数列出每条规则。" />
       </section>
-    </template>
+    </div>
   </div>
 </template>
 
