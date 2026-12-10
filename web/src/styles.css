@@ -608,7 +608,7 @@ a.toast-undo { white-space: nowrap; }
    The avatar is a filled circle with no border; hover and open draw a grey ring around it instead of a grey square behind it */
 .account-button { border-radius: var(--r-full); }
 .account-button:hover, .account-button[aria-expanded="true"] { background: transparent; }
-.account-button > span { width: var(--h-sm); height: var(--h-sm); color: var(--l-ink-2); background: var(--l-sunk); border: 0; transition: box-shadow var(--m-quick) var(--ease-out); }
+.account-button > span { width: var(--h-sm); height: var(--h-sm); color: var(--l-ink-2); background: var(--l-sunk); border: 0; transition: box-shadow var(--m-quick) var(--ease-spring); }
 .account-button:hover > span, .account-button[aria-expanded="true"] > span { box-shadow: 0 0 0 3px var(--l-hair); }
 /* 通知：一条三行，动作在标题行右端；图标位 30 圆角方块，和系统页的任务行同一个形状
    A notice is three lines with its actions at the end of the title line; the icon slot is the task rows' 30px rounded square */
@@ -694,7 +694,7 @@ a.toast-undo { white-space: nowrap; }
 .auth-heading > p:last-child { color: var(--l-ink-3); font-size: var(--t-2); }
 .auth-panel form { gap: var(--s-4); }
 .auth-panel label { gap: var(--s-2); color: var(--l-ink-2); font-size: var(--t-2); font-weight: var(--w-medium); }
-.auth-panel input { height: var(--h-md); padding: 0 var(--s-3); color: var(--l-ink); border-color: var(--l-line-strong); border-radius: var(--r-2); font-size: var(--t-3); transition: border-color var(--m-quick) var(--ease-out), box-shadow var(--m-quick) var(--ease-out); }
+.auth-panel input { height: var(--h-md); padding: 0 var(--s-3); color: var(--l-ink); border-color: var(--l-line-strong); border-radius: var(--r-2); font-size: var(--t-3); transition: border-color var(--m-quick) var(--ease-spring), box-shadow var(--m-quick) var(--ease-spring); }
 @media (hover: hover) { .auth-panel input:hover:not(:focus) { border-color: var(--l-edge-hover); } }
 .auth-panel input:focus { border-color: var(--l-ink-3); box-shadow: var(--ring-field); }
 .auth-submit { width: 100%; min-height: var(--h-md); justify-content: center; margin-top: var(--s-1); }
@@ -976,7 +976,7 @@ body { text-spacing-trim: trim-start; }
   /* 导航项撑满侧栏宽度、靠左：老顶栏的 align-items: center 会把它们缩成居中的一小块 / Nav items fill the sidebar's width and sit left: the old top bar's align-items: center shrank them into centred chips */
   .desktop-nav { display: flex; flex-direction: column; align-items: stretch; align-self: stretch; gap: 2px; }
   .desktop-nav a, .desktop-nav .nav-label { width: auto; text-align: left; }
-  .desktop-nav a { min-width: 0; display: flex; align-items: center; justify-content: flex-start; gap: 10px; height: var(--h-md); padding: 0 var(--s-3); border-radius: var(--r-2); color: var(--l-ink-2); font-size: var(--t-3); font-weight: var(--w-medium); transition: background-color var(--m-quick) var(--ease-out), color var(--m-quick) var(--ease-out); }
+  .desktop-nav a { min-width: 0; display: flex; align-items: center; justify-content: flex-start; gap: 10px; height: var(--h-md); padding: 0 var(--s-3); border-radius: var(--r-2); color: var(--l-ink-2); font-size: var(--t-3); font-weight: var(--w-medium); transition: background-color var(--m-quick) var(--ease-spring), color var(--m-quick) var(--ease-spring); }
   .desktop-nav a svg { flex: 0 0 auto; color: var(--l-ink-3); }
   .desktop-nav a:hover { color: var(--l-ink); background: var(--l-sunk); }
   .desktop-nav a.router-link-exact-active, .desktop-nav a[aria-current="page"] { color: var(--l-ink); background: var(--l-surface); box-shadow: var(--shadow-raise); }
@@ -1050,7 +1050,7 @@ body:has(.editor:not(.editor--inspector)) .toast-stack { bottom: calc(var(--edit
 /* ---------- 帮助抽屉：这一页的概念 + 快捷键一览 / The help drawer: this page's concepts plus the shortcut list ---------- */
 .help { position: fixed; inset: 0; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 0; border: 0; background: transparent; overflow: hidden; }
 .help::backdrop { background: var(--scrim); }
-.help__panel { position: absolute; top: 0; right: 0; bottom: 0; width: min(30rem, 100%); display: flex; flex-direction: column; background: var(--l-surface); box-shadow: var(--shadow-float); animation: help-in var(--m-base) var(--ease-out); }
+.help__panel { position: absolute; top: 0; right: 0; bottom: 0; width: min(30rem, 100%); display: flex; flex-direction: column; background: var(--l-surface); box-shadow: var(--shadow-float); animation: help-in var(--m-base) var(--ease-spring); }
 @keyframes help-in { from { transform: translateX(var(--s-6)); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .help__panel { animation: none; } }
 .help__head { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-4) var(--s-5); border-bottom: 1px solid var(--l-hair); }
@@ -1063,7 +1063,7 @@ body:has(.editor:not(.editor--inspector)) .toast-stack { bottom: calc(var(--edit
 .help__topic { border-top: 1px solid var(--l-hair); }
 .help__topic summary { list-style: none; display: flex; align-items: center; gap: var(--s-2); min-height: var(--h-md); padding-block: var(--s-2); color: var(--l-ink); font-size: var(--t-3); font-weight: var(--w-medium); cursor: pointer; }
 .help__topic summary::-webkit-details-marker { display: none; }
-.help__topic summary::before { flex: 0 0 auto; width: calc(var(--s-3) / 2); height: calc(var(--s-3) / 2); margin-inline: 2px var(--s-1); border-right: 1.5px solid var(--l-ink-3); border-bottom: 1.5px solid var(--l-ink-3); transform: rotate(-45deg); transition: transform var(--m-quick) var(--ease-out); content: ''; }
+.help__topic summary::before { flex: 0 0 auto; width: calc(var(--s-3) / 2); height: calc(var(--s-3) / 2); margin-inline: 2px var(--s-1); border-right: 1.5px solid var(--l-ink-3); border-bottom: 1.5px solid var(--l-ink-3); transform: rotate(-45deg); transition: transform var(--m-quick) var(--ease-spring); content: ''; }
 .help__topic[open] summary::before { transform: rotate(45deg); }
 .help__topic p { margin: 0 0 var(--s-2); padding-left: calc(var(--s-3) + 8px); color: var(--l-ink-2); font-size: var(--t-2); line-height: var(--lh-base); }
 /* 手机上概念一行 44，和「…」的底部菜单一样 / On phones a concept row is 44, like the ⋯ bottom sheet */

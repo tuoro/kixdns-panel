@@ -1260,7 +1260,7 @@ onBeforeUnmount(() => {
 /* 手机上这一行是一句灰字，不是一个填色的框：少占首屏 / On phones this line is grey text, not a filled box: less of the first screen */
 .ui-notice.overview-notice--phone { padding: 0; background: transparent; color: var(--l-ink-2); font-size: var(--t-2); }
 /* ---------- 列表卡：一行一个名字、右对齐的数、一条细条 ---------- */
-.overview-card--upstreams.is-refreshing .overview-rows { opacity: .72; transition: opacity var(--m-quick) var(--ease-out); }
+.overview-card--upstreams.is-refreshing .overview-rows { opacity: .72; transition: opacity var(--m-quick) var(--ease-spring); }
 .overview-rows { display: grid; margin-top: var(--s-1); }
 /* 点进查询日志：盖在行上的链接，行本身不动；悬停时名字带下划线，键盘焦点照常画框（往外让 4，不压住字）
    Into the query log: a link laid over the row, the row itself untouched; on hover the name is underlined, and keyboard focus draws the usual ring (4 outside, clear of the text) */
@@ -1298,7 +1298,7 @@ onBeforeUnmount(() => {
 .overview-clear { flex: none; }
 /* 手机上只留橡皮擦图标的 36 方块，不像第四个筛选项；名字在 aria-label 和 title 里 / On phones only a 36 square with the eraser icon remains, so it no longer reads as a fourth filter; its name lives in aria-label and title */
 @media (max-width: 640px) { .overview-clear { width: var(--h-md); padding: 0; } .overview-clear__label { display: none; } }
-.overview-rankings { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ov-gap); transition: opacity var(--m-quick) var(--ease-out); }
+.overview-rankings { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ov-gap); transition: opacity var(--m-quick) var(--ease-spring); }
 .overview-rankings.is-loading { opacity: .5; }
 /* 两张排行各是一张卡，卡与卡之间是卡距，不再画竖线隔开；最后一行不再自带下边距，卡底只留卡片内边距
    Each ranking is a card with the card gap between them, no vertical hairline; the last row drops its own bottom padding so only the card's padding remains */

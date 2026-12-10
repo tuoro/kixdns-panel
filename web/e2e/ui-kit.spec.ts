@@ -56,20 +56,26 @@ test('筛选分段：选中用 aria-pressed 表达，凸起块跟着走 @respons
   await expectIndicatorOn(levels, '[aria-pressed="true"]', '.ui-seg__ind')
 })
 
-test('数字刷新时只有变了的那几位弹入', async ({ page }) => {
+test('数字刷新时只有变了的那几位滚动，变大往上滚', async ({ page }) => {
   await open(page)
   const figure = page.locator('.ui-kit__figure .ui-num')
-  await expect(figure.locator('.ui-num__digit--pop')).toHaveCount(0)
+  const chars = figure.locator('.ui-num__char')
+  // 刷新前给每个字做记号：刷新后还带着记号的，就是没换掉的那几位
+  // Mark every glyph before the refresh: those still marked afterwards are the positions that were not replaced
+  await chars.evaluateAll((all) => all.forEach((char) => char.setAttribute('data-before', '')))
   const before = await figure.getAttribute('aria-label')
   await page.getByRole('button', { name: '模拟一次刷新' }).click()
   await expect(figure).not.toHaveAttribute('aria-label', before!)
-  const popped = await figure.locator('.ui-num__digit--pop').count()
-  const digits = await figure.locator('.ui-num__digit').count()
+  await expect(figure).toHaveAttribute('data-roll', 'up')
+  // 旧字滚走以后每格只剩一个字 / Once the old glyphs have rolled away each cell holds one
+  const cells = await figure.locator('.ui-num__digit').count()
+  await expect(chars).toHaveCount(cells)
   // 每次加 180 到 1079：个位到千位之间会变，百万位和千万位不变
   // Each refresh adds 180 to 1079: the low positions change, the millions do not
-  expect(popped).toBeGreaterThan(0)
-  expect(popped).toBeLessThan(digits)
-  await expect(figure.locator('.ui-num__digit').first()).not.toHaveClass(/ui-num__digit--pop/)
+  const kept = await figure.locator('.ui-num__char[data-before]').count()
+  expect(kept).toBeGreaterThan(0)
+  expect(kept).toBeLessThan(cells)
+  await expect(chars.first()).toHaveAttribute('data-before', '')
 })
 
 test('系统开了减少动态效果：指示块直接到位，数字和提示条不动', async ({ page }) => {
@@ -82,9 +88,9 @@ test('系统开了减少动态效果：指示块直接到位，数字和提示�
   expect(seconds(await tabs.locator('.ui-tabs__ind').evaluate((el) => getComputedStyle(el).transitionDuration))).toBeLessThan(0.001)
   expect(seconds(await page.getByRole('group', { name: '日志级别' }).locator('.ui-seg__ind').evaluate((el) => getComputedStyle(el).transitionDuration))).toBeLessThan(0.001)
   await page.getByRole('button', { name: '模拟一次刷新' }).click()
-  const pop = page.locator('.ui-kit__figure .ui-num__digit--pop').first()
-  await expect(pop).toBeAttached()
-  expect(await pop.evaluate((el) => getComputedStyle(el).animationName)).toBe('none')
+  // 数字不滚，直接换成新值 / The digits do not roll: the new value is simply there
+  const char = page.locator('.ui-kit__figure .ui-num__char').first()
+  expect(await char.evaluate((el) => getComputedStyle(el).transitionProperty)).toBe('none')
   await page.getByRole('button', { name: '来了 3 条新日志' }).click()
   expect(await page.locator('.ui-banner').evaluate((el) => getComputedStyle(el).animationName)).toBe('none')
 })

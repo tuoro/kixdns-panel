@@ -400,7 +400,7 @@ async function run(): Promise<void> {
 .diag-empty-answers { margin: 0; color: var(--l-ink-2); font-size: var(--t-3); }
 .diag-outcome-facts { margin: 0; color: var(--l-ink-3); font-size: var(--t-2); }
 .diag-raw-toggle { display: inline-flex; align-items: center; gap: var(--s-1); min-height: var(--h-sm); margin-left: auto; padding: 0; border: 0; background: none; color: var(--l-ink-2); font: inherit; font-size: var(--t-2); cursor: pointer; }
-.diag-raw-toggle svg { color: var(--l-ink-3); transition: transform var(--m-base) var(--ease-out); margin-right: -3px; } /* 向下箭头的墨迹右边对齐内容边 / The chevron's ink ends on the content edge */
+.diag-raw-toggle svg { color: var(--l-ink-3); transition: transform var(--m-base) var(--ease-spring); margin-right: -3px; } /* 向下箭头的墨迹右边对齐内容边 / The chevron's ink ends on the content edge */
 .diag-raw-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
 .diag-raw-response { display: grid; gap: var(--s-1); margin-top: var(--s-2); }
 .diag-raw-response p { margin: 0; color: var(--l-ink-3); font-size: var(--t-2); }

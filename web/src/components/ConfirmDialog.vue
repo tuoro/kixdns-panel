@@ -135,7 +135,7 @@ const bodyText = computed(() => confirm.pending.value?.body ?? '')
 @media (max-width: 700px) {
   /* 手机上和其他弹层一样从底边升起：抓手、上面两角圆、按钮满宽 / On a phone it rises from the bottom like every other sheet: grabber, rounded top corners, full-width buttons */
   .confirm[open] { display: grid; place-items: end stretch; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 0; background: transparent; }
-  .confirm__dialog { width: 100%; margin: 0; padding: var(--s-2) var(--s-4) calc(var(--s-4) + env(safe-area-inset-bottom)); border-radius: var(--r-3) var(--r-3) 0 0; animation: ui-sheet-in var(--m-base) var(--ease-out); }
+  .confirm__dialog { width: 100%; margin: 0; padding: var(--s-2) var(--s-4) calc(var(--s-4) + env(safe-area-inset-bottom)); border-radius: var(--r-3) var(--r-3) 0 0; animation: ui-sheet-in var(--m-base) var(--ease-spring); }
   .confirm__dialog::before { width: var(--s-6); height: var(--s-1); margin: 0 auto var(--s-2); border-radius: var(--r-full); background: var(--l-line-strong); content: ''; }
   /* 窄屏按钮满宽竖排，主操作在上——拇指够得着的位置留给最常点的那个。 */
   .confirm__actions { flex-direction: column-reverse; }

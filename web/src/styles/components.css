@@ -56,7 +56,7 @@
    its hit area grows to 44. */
 
 /* ---------- 按钮：主要、次要、文字、危险 ---------- */
-.ui-btn { min-height: var(--h-md); display: inline-flex; align-items: center; justify-content: center; gap: var(--s-2); padding: 0 var(--s-3); border: 1px solid transparent; border-radius: var(--r-2); font-size: var(--t-3); font-weight: var(--w-medium); line-height: var(--lh-tight); white-space: nowrap; cursor: pointer; transition: background-color var(--m-quick) var(--ease-out), border-color var(--m-quick) var(--ease-out), color var(--m-quick) var(--ease-out), transform var(--m-quick) var(--ease-out); }
+.ui-btn { min-height: var(--h-md); display: inline-flex; align-items: center; justify-content: center; gap: var(--s-2); padding: 0 var(--s-3); border: 1px solid transparent; border-radius: var(--r-2); font-size: var(--t-3); font-weight: var(--w-medium); line-height: var(--lh-tight); white-space: nowrap; cursor: pointer; transition: background-color var(--m-quick) var(--ease-spring), border-color var(--m-quick) var(--ease-spring), color var(--m-quick) var(--ease-spring), transform var(--m-quick) var(--ease-spring); }
 /* 按钮也可以是链接（站内跳转），样子不变，不带下划线 / A button may be a link (in-app navigation); it looks the same, with no underline */
 a.ui-btn { text-decoration: none; }
 /* aria-disabled：看着停用，但还能点，点了说为什么（手机上看不到 title） / aria-disabled: looks disabled but still takes a tap that says why (phones never show a title) */
@@ -72,11 +72,11 @@ a.ui-btn { text-decoration: none; }
    and as the way to close it. No fill: these buttons are often pulled back so their text sits on a column line, and a fill would spill
    past that line (audit round 2 M8, round 6 M1) */
 .ui-btn--text[aria-expanded="true"] { color: var(--l-ink); }
-.ui-btn__chev { flex: 0 0 auto; transition: transform var(--m-base) var(--ease-out); }
+.ui-btn__chev { flex: 0 0 auto; transition: transform var(--m-base) var(--ease-spring); }
 [aria-expanded="true"] > .ui-btn__chev { transform: rotate(180deg); }
 .ui-btn--danger { color: var(--err-l); background: var(--l-surface); border-color: var(--err-line-l); }
 .ui-btn--sm { min-height: var(--h-sm); padding-inline: var(--s-3); font-size: var(--t-2); }
-.ui-icon-btn { width: var(--h-md); height: var(--h-md); flex: 0 0 auto; display: inline-grid; place-items: center; padding: 0; border: 0; border-radius: var(--r-2); background: transparent; color: var(--l-ink-2); cursor: pointer; transition: background-color var(--m-quick) var(--ease-out), color var(--m-quick) var(--ease-out); }
+.ui-icon-btn { width: var(--h-md); height: var(--h-md); flex: 0 0 auto; display: inline-grid; place-items: center; padding: 0; border: 0; border-radius: var(--r-2); background: transparent; color: var(--l-ink-2); cursor: pointer; transition: background-color var(--m-quick) var(--ease-spring), color var(--m-quick) var(--ease-spring); }
 .ui-icon-btn:disabled { cursor: not-allowed; opacity: .42; }
 .ui-icon-btn--sm { width: var(--h-sm); height: var(--h-sm); }
 /* 链接是墨色加一条浅下划线：绿色只表示「健康」，不再兼做「能点」 / A link is ink with a light underline: green means healthy only, never "clickable" */
@@ -86,7 +86,7 @@ a.ui-btn { text-decoration: none; }
 /* 能输入、能按的东西共用一条边：白底、浅灰细边，和次要按钮一样；悬停深一档，聚焦时边再深一档并出一圈淡光，不用黑框。
    Anything you type into or press shares one edge: white with a light hairline, like a secondary button; hover darkens it a step,
    focus darkens it once more and adds a faint halo instead of a black frame. */
-.ui-input { min-height: var(--h-md); display: flex; align-items: center; gap: var(--s-2); min-width: 0; padding: 0 var(--s-3); border: 1px solid var(--l-line-strong); border-radius: var(--r-2); background: var(--l-surface); color: var(--l-ink-3); transition: border-color var(--m-quick) var(--ease-out), box-shadow var(--m-quick) var(--ease-out); }
+.ui-input { min-height: var(--h-md); display: flex; align-items: center; gap: var(--s-2); min-width: 0; padding: 0 var(--s-3); border: 1px solid var(--l-line-strong); border-radius: var(--r-2); background: var(--l-surface); color: var(--l-ink-3); transition: border-color var(--m-quick) var(--ease-spring), box-shadow var(--m-quick) var(--ease-spring); }
 .ui-input:focus-within { border-color: var(--l-ink-3); box-shadow: var(--ring-field); }
 .ui-input input { min-width: 0; flex: 1; padding: 0; border: 0; outline: 0; background: transparent; color: var(--l-ink); font-size: var(--t-3); }
 .ui-input input::placeholder { color: var(--l-ink-3); }
@@ -121,7 +121,7 @@ a.ui-btn { text-decoration: none; }
 .ui-select > svg { position: absolute; right: var(--s-3); color: var(--l-ink-3); pointer-events: none; }
 /* 输入框右端的小按钮（例如「选用已有上游」）：箭头和下拉框的箭头落在同一条竖线上
    A small button at the right end of an input (e.g. pick an existing upstream); its chevron lines up with a select's */
-.ui-input__affix { width: var(--h-sm); height: var(--h-sm); flex: 0 0 auto; display: inline-grid; place-items: center; margin-right: calc(var(--s-2) * -1); padding: 0; border: 0; border-radius: var(--r-1); background: none; color: var(--l-ink-3); cursor: pointer; transition: background-color var(--m-quick) var(--ease-out), color var(--m-quick) var(--ease-out); }
+.ui-input__affix { width: var(--h-sm); height: var(--h-sm); flex: 0 0 auto; display: inline-grid; place-items: center; margin-right: calc(var(--s-2) * -1); padding: 0; border: 0; border-radius: var(--r-1); background: none; color: var(--l-ink-3); cursor: pointer; transition: background-color var(--m-quick) var(--ease-spring), color var(--m-quick) var(--ease-spring); }
 .ui-input__affix[aria-expanded="true"] { background: var(--l-hair); color: var(--l-ink); }
 /* 常规框里的按钮图标和框里别的图标一样是 16：放大镜和清除的 × 不一大一小（规范 5.1，审计第五轮 T3）
    A button inside a regular field draws a 16 icon like the field's other icons, so the magnifier and the clear × match (spec 5.1, audit round 5, T3) */
@@ -140,7 +140,7 @@ a.ui-btn { text-decoration: none; }
 /* ---------- 复选框：只用在多选里 ---------- */
 .ui-checkbox { position: relative; display: inline-flex; align-items: center; gap: var(--s-2); color: var(--l-ink-2); font-size: var(--t-2); cursor: pointer; }
 .ui-checkbox input { position: absolute; width: var(--size-check); height: var(--size-check); margin: 0; opacity: 0; cursor: pointer; }
-.ui-checkbox i { width: var(--size-check); height: var(--size-check); flex: 0 0 auto; display: grid; place-items: center; border: 1px solid var(--l-line-strong); border-radius: var(--r-1); background: var(--l-surface); transition: background var(--m-quick) var(--ease-out), border-color var(--m-quick) var(--ease-out); }
+.ui-checkbox i { width: var(--size-check); height: var(--size-check); flex: 0 0 auto; display: grid; place-items: center; border: 1px solid var(--l-line-strong); border-radius: var(--r-1); background: var(--l-surface); transition: background var(--m-quick) var(--ease-spring), border-color var(--m-quick) var(--ease-spring); }
 .ui-checkbox input:checked + i { border-color: var(--l-ink); background: var(--l-ink); }
 /* 不能勾的框看得出来：浅灰底、淡边 / A box that cannot be ticked looks it: a pale ground and a faint edge */
 .ui-checkbox input:disabled { cursor: default; }
@@ -151,7 +151,7 @@ a.ui-btn { text-decoration: none; }
 
 /* ---------- 区块页签（下划线）与筛选分段（下沉轨道 + 凸起块）：指示块滑过去 ---------- */
 .ui-tabs { position: relative; display: flex; gap: var(--s-6); border-bottom: 1px solid var(--l-hair); }
-.ui-tabs__tab { position: relative; padding: 0 0 var(--s-3); border: 0; background: transparent; color: var(--l-ink-2); font-size: var(--t-3); font-weight: var(--w-medium); white-space: nowrap; cursor: pointer; transition: color var(--m-quick) var(--ease-out); }
+.ui-tabs__tab { position: relative; padding: 0 0 var(--s-3); border: 0; background: transparent; color: var(--l-ink-2); font-size: var(--t-3); font-weight: var(--w-medium); white-space: nowrap; cursor: pointer; transition: color var(--m-quick) var(--ease-spring); }
 .ui-tabs__tab[aria-selected="true"] { color: var(--l-ink); }
 /* 焦点框和按钮的一样是圆角；手机上页签条横向滚动会裁掉外面的框，框画在页签里面 / The focus ring is rounded like a button's; on phones the scrolling tab strip clips an outer ring, so it is drawn inside the tab */
 .ui-tabs__tab:focus-visible { border-radius: var(--r-1); }
@@ -165,12 +165,12 @@ a.ui-btn { text-decoration: none; }
   .ui-tabs__tab:focus-visible { outline: none; }
   .ui-tabs__tab:focus-visible::before { position: absolute; inset: 0 calc(var(--s-1) * -1); border-radius: var(--r-1); outline: 2px solid var(--focus); pointer-events: none; content: ''; }
 }
-.ui-tabs__ind { position: absolute; bottom: -1px; left: 0; width: 0; height: 0; border-top: 2px solid var(--l-ink); pointer-events: none; transition: transform var(--m-base) var(--ease-out), width var(--m-base) var(--ease-out); }
+.ui-tabs__ind { position: absolute; bottom: -1px; left: 0; width: 0; height: 0; border-top: 2px solid var(--l-ink); pointer-events: none; transition: transform var(--m-base) var(--ease-spring), width var(--m-base) var(--ease-spring); }
 .ui-seg { position: relative; display: inline-flex; padding: 2px; border-radius: var(--r-2); background: var(--l-sunk); }
 /* 常规分段是 36 高的控件，字用控件角色的 14；13 只给小号（规范第 1 节、5.1，审计第三轮 S4）
    A regular segment is a 36 control, so its labels take the control role's 14; 13 is for the small variant only (spec section 1, 5.1, audit round 3, S4) */
 .ui-seg__opt { font-variant-numeric: tabular-nums; }
-.ui-seg__opt { position: relative; z-index: 1; min-height: calc(var(--h-md) - 4px); display: inline-flex; align-items: center; justify-content: center; gap: var(--s-1); padding: 0 var(--s-3); border: 0; border-radius: var(--r-1); background: transparent; color: var(--l-ink-2); font-size: var(--t-3); font-weight: var(--w-medium); white-space: nowrap; cursor: pointer; transition: color var(--m-quick) var(--ease-out); }
+.ui-seg__opt { position: relative; z-index: 1; min-height: calc(var(--h-md) - 4px); display: inline-flex; align-items: center; justify-content: center; gap: var(--s-1); padding: 0 var(--s-3); border: 0; border-radius: var(--r-1); background: transparent; color: var(--l-ink-2); font-size: var(--t-3); font-weight: var(--w-medium); white-space: nowrap; cursor: pointer; transition: color var(--m-quick) var(--ease-spring); }
 .ui-seg__opt[aria-pressed="true"] { color: var(--l-ink); }
 .ui-seg__opt:disabled { cursor: not-allowed; opacity: .42; }
 /* 可点区域盖住外框的 2px 内边距：手机上外框 44，每格也按 44 算 / The hit area covers the frame's 2px padding, so on phones each option takes the full 44 */
@@ -179,7 +179,7 @@ a.ui-btn { text-decoration: none; }
 /* 没有滑块的分段（按钮自己带 aria-pressed，例如条件里的「有 / 没有」）：选中的那一格自己画成凸起的白块
    A segment without the sliding indicator (plain aria-pressed buttons, e.g. a condition's yes/no): the pressed cell draws its own raised block */
 .ui-seg:not(:has(> .ui-seg__ind)) > .ui-seg__opt[aria-pressed="true"] { background: var(--l-surface); box-shadow: var(--shadow-raise); }
-.ui-seg__ind { position: absolute; top: 2px; bottom: 2px; left: 0; width: 0; border-radius: var(--r-1); background: var(--l-surface); box-shadow: var(--shadow-raise); pointer-events: none; transition: transform var(--m-base) var(--ease-out), width var(--m-base) var(--ease-out); }
+.ui-seg__ind { position: absolute; top: 2px; bottom: 2px; left: 0; width: 0; border-radius: var(--r-1); background: var(--l-surface); box-shadow: var(--shadow-raise); pointer-events: none; transition: transform var(--m-base) var(--ease-spring), width var(--m-base) var(--ease-spring); }
 
 /* ---------- 卡片：只给能作为一个整体操作的东西；卡片不套卡片 ---------- */
 /* 竖排：并排的卡片被拉成一样高时，内容区吃掉多出来的高度，底栏贴底。
@@ -261,10 +261,8 @@ a.ui-btn { text-decoration: none; }
 /* 墨色按钮里的加载圈：轨道用深底的注释灰，才看得出是一个圈 / On an ink button the track takes the dark-ground note grey so it still reads as a ring */
 .ui-btn--primary .ui-spin { border-color: var(--d-ink-3); border-top-color: var(--d-ink); }
 @keyframes ui-spin { to { transform: rotate(360deg); } }
-.ui-check path { stroke-dasharray: 20; stroke-dashoffset: 20; animation: ui-draw var(--m-emph) var(--ease-out) forwards; }
+.ui-check path { stroke-dasharray: 20; stroke-dashoffset: 20; animation: ui-draw var(--m-base) var(--ease-spring) forwards; }
 @keyframes ui-draw { to { stroke-dashoffset: 0; } }
-.ui-swap { display: inline-block; animation: ui-swap var(--m-quick) var(--ease-out); }
-@keyframes ui-swap { from { opacity: 0; transform: translateY(var(--move-1)); } }
 
 /* ---------- 动效：换内容、展开一行、出错抖一下 ----------
    换内容（检查器换了一个入口、设置换了一组）从下方 4 像素淡入；展开一行长到自身高度，收起更快；
@@ -275,23 +273,33 @@ a.ui-btn { text-decoration: none; }
 @keyframes ui-rise { from { opacity: 0; transform: translateY(var(--move-1)); } }
 @keyframes ui-fade { from { opacity: 0; } }
 @keyframes ui-shake { 25% { transform: translateX(var(--move-1)); } 50% { transform: translateX(calc(var(--move-1) * -1)); } 75% { transform: translateX(calc(var(--move-1) / 2)); } }
-.ui-rise { animation: ui-rise var(--m-base) var(--ease-out); }
-.ui-fade { animation: ui-fade var(--m-base) var(--ease-out); }
-.ui-shake { animation: ui-shake var(--m-base) var(--ease-out); }
+.ui-rise { animation: ui-rise var(--m-base) var(--ease-spring); }
+.ui-fade { animation: ui-fade var(--m-base) var(--ease-spring); }
+.ui-shake { animation: ui-shake var(--m-base) var(--ease-spring); }
 .ui-expand { interpolate-size: allow-keywords; }
 /* 只在纵向裁剪（给高度动画用），横向放开：挂在左边内边距里的序号按钮不能被裁掉
    Clip vertically only (for the height animation) and leave the horizontal free, so ordinals hanging in the left padding are never cut */
-.ui-expand::details-content { block-size: 0; overflow-x: visible; overflow-y: clip; transition: block-size var(--m-quick) var(--ease-out), content-visibility var(--m-quick) allow-discrete; }
+.ui-expand::details-content { block-size: 0; overflow-x: visible; overflow-y: clip; transition: block-size var(--m-quick) var(--ease-spring), content-visibility var(--m-quick) allow-discrete; }
 .ui-expand[open]::details-content { block-size: auto; transition-duration: var(--m-slow); }
 
-/* ---------- 数字：变化时只有变了的那几位弹入 ---------- */
+/* ---------- 数字：只有变了的那几位滚动，变大往上、变小往下 ----------
+   旧字和新字叠在同一格里交接：旧的带着模糊离开，新的从另一头滚进来，变了的几位从左到右依次晚一步。
+   滚动的距离（半个字高）和模糊都按字号算，大数字和表格里的小数字看起来一样。
+   Only the changed positions roll, up when the number grows and down when it shrinks. The old and new glyph hand
+   over in one cell: the old one leaves blurring, the new one rolls in from the other side, and the changed
+   positions follow left to right one step apart. Travel (half a glyph) and blur scale with the type, so a headline
+   figure and a table number read alike. */
 .ui-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
-.ui-num__digit { display: inline-block; }
-.ui-num__digit--pop { animation: ui-pop var(--m-emph) var(--ease-pop); }
-@keyframes ui-pop { from { opacity: 0; transform: translateY(var(--pop, var(--move-2))); } }
+.ui-num[data-roll="down"] { --roll: -1; }
+.ui-num__digit { display: inline-grid; }
+.ui-num__char { grid-area: 1 / 1; transition: transform var(--m-base) var(--ease-spring), opacity var(--m-base) var(--ease-spring), filter var(--m-base) var(--ease-spring); transition-delay: calc(var(--step) * var(--m-stagger)); }
+.ui-num-leave-active { transition-duration: var(--m-quick); }
+.ui-num-enter-from, .ui-num-leave-to { opacity: 0; filter: blur(.1em); }
+.ui-num-enter-from { transform: translateY(calc(var(--roll, 1) * .5em)); }
+.ui-num-leave-to { transform: translateY(calc(var(--roll, 1) * -.5em)); }
 
 /* ---------- 新数据提示条：吸在列表顶端，点了才放进来 ---------- */
-.ui-banner { position: sticky; top: 0; left: 0; z-index: 1; width: 100%; min-height: var(--h-md); display: flex; align-items: center; justify-content: center; gap: var(--s-1); padding: 0 var(--s-3); border: 0; border-bottom: 1px solid var(--l-hair); background: var(--l-surface); color: var(--l-ink); font-family: var(--f-body); font-size: var(--t-1); font-weight: var(--w-bold); cursor: pointer; animation: ui-drop var(--m-base) var(--ease-out); }
+.ui-banner { position: sticky; top: 0; left: 0; z-index: 1; width: 100%; min-height: var(--h-md); display: flex; align-items: center; justify-content: center; gap: var(--s-1); padding: 0 var(--s-3); border: 0; border-bottom: 1px solid var(--l-hair); background: var(--l-surface); color: var(--l-ink); font-family: var(--f-body); font-size: var(--t-1); font-weight: var(--w-bold); cursor: pointer; animation: ui-drop var(--m-base) var(--ease-spring); }
 .ui-banner:disabled { cursor: progress; }
 @keyframes ui-drop { from { opacity: 0; transform: translateY(calc(var(--move-2) * -1)); } }
 
@@ -334,8 +342,8 @@ a.ui-btn { text-decoration: none; }
 .ui-switch small { order: 2; color: var(--l-ink-3); font-size: var(--t-1); }
 /* 透明的原生 input 叠在画出来的轨道上面：点哪儿都是点在它身上 / The transparent native input sits above the painted track, so every click lands on it */
 .ui-switch input { position: absolute; z-index: 1; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
-.ui-switch i { position: relative; width: var(--switch-w); height: var(--switch-h); flex: 0 0 auto; border-radius: var(--r-full); background: var(--switch-off); transition: background var(--m-quick) var(--ease-out); }
-.ui-switch i::after { position: absolute; top: var(--switch-inset, 3px); left: var(--switch-inset, 3px); width: calc(var(--switch-h) - 2 * var(--switch-inset, 3px)); height: calc(var(--switch-h) - 2 * var(--switch-inset, 3px)); border-radius: var(--r-full); background: var(--switch-knob-off); box-shadow: var(--shadow-raise); transition: transform var(--m-quick) var(--ease-out), background var(--m-quick) var(--ease-out); content: ''; }
+.ui-switch i { position: relative; width: var(--switch-w); height: var(--switch-h); flex: 0 0 auto; border-radius: var(--r-full); background: var(--switch-off); transition: background var(--m-quick) var(--ease-spring); }
+.ui-switch i::after { position: absolute; top: var(--switch-inset, 3px); left: var(--switch-inset, 3px); width: calc(var(--switch-h) - 2 * var(--switch-inset, 3px)); height: calc(var(--switch-h) - 2 * var(--switch-inset, 3px)); border-radius: var(--r-full); background: var(--switch-knob-off); box-shadow: var(--shadow-raise); transition: transform var(--m-quick) var(--ease-spring), background var(--m-quick) var(--ease-spring); content: ''; }
 /* 开着时圆钮回到卡片底色：深色模式下浅色轨道上是深色圆钮 / On, the knob returns to the card colour: a dark knob on the light track in dark mode */
 .ui-switch input:checked + i::after { background: var(--l-surface); }
 .ui-switch input:checked + i { background: var(--l-ink); }
@@ -386,7 +394,7 @@ a.ui-btn { text-decoration: none; }
 /* 宽容器里 lead 只是一个分组：序号、运算、类型各占自己的格；窄容器里它变成一行 / On wide layouts the lead is only a grouping; in a narrow container it becomes one line */
 .ui-rows__lead { display: contents; }
 .ui-rows__row .ui-rows__ord { position: absolute; top: 0; left: calc(var(--s-5) * -1); width: var(--s-5); }
-.ui-rows__handle { width: 100%; height: var(--rows-handle); display: grid; place-items: center; padding: 0; border: 0; border-radius: var(--r-1); background: none; color: var(--l-ink-3); font-size: var(--t-1); font-variant-numeric: tabular-nums; cursor: pointer; transition: background-color var(--m-quick) var(--ease-out), color var(--m-quick) var(--ease-out); }
+.ui-rows__handle { width: 100%; height: var(--rows-handle); display: grid; place-items: center; padding: 0; border: 0; border-radius: var(--r-1); background: none; color: var(--l-ink-3); font-size: var(--t-1); font-variant-numeric: tabular-nums; cursor: pointer; transition: background-color var(--m-quick) var(--ease-spring), color var(--m-quick) var(--ease-spring); }
 .ui-rows__handle[aria-expanded="true"] { background: var(--l-sunk); color: var(--l-ink); }
 .ui-rows__grip { display: none; }
 /* 序号按钮在子项行里，也可以在别的能调整顺序的行里（加 .ui-reorder，例如映射表） / The ordinal button lives in sub-item rows or any reorderable row marked .ui-reorder (e.g. the mapping table) */
@@ -516,14 +524,14 @@ a.ui-btn { text-decoration: none; }
 /* 状态那一格至少和按钮一样高：刚保存完按钮收起时，栏不会矮下去 2 像素 / The status cell is at least a button tall, so the bar keeps its height when the buttons leave after a save */
 .ui-savebar__status { flex: 1 1 auto; min-width: 0; min-height: var(--h-md); display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-2); color: var(--l-ink); font-size: var(--t-3); }
 .ui-savebar__status small { color: var(--l-ink-2); font-size: var(--t-2); }
-.ui-savebar__count { font-weight: var(--w-bold); --pop: var(--move-1); }
+.ui-savebar__count { font-weight: var(--w-bold); }
 .ui-savebar__detail { min-width: 0; overflow-wrap: anywhere; }
 /* 13 号的「已用 1.0 秒」夹在 14 号的一行里，按自己的行高对齐会把这一行撑高半个像素，保存栏跟着动：它只占字那么高（审计第六轮 C6）
    The 13px 已用 1.0 秒 inside a 14px line would grow the line by half a pixel on its own line height, moving the save bar: it takes only its glyph height (audit round 6, C6) */
 .ui-savebar__elapsed { color: var(--l-ink-2); font-size: var(--t-2); font-variant-numeric: tabular-nums; line-height: 1; }
 .ui-savebar__note { width: 14rem; }
 .ui-savebar--err .ui-savebar__verdict { color: var(--err-l); font-weight: var(--w-bold); }
-.ui-savebar--enter { animation: ui-savebar-in var(--m-base) var(--ease-out); }
+.ui-savebar--enter { animation: ui-savebar-in var(--m-base) var(--ease-spring); }
 @keyframes ui-savebar-in { from { opacity: 0; transform: translateY(var(--move-2)); } }
 @keyframes ui-sheet-in { from { opacity: 0; transform: translateY(var(--move-2)); } }
 
@@ -565,7 +573,7 @@ a.ui-btn { text-decoration: none; }
 .ui-menu-host { position: relative; display: inline-flex; }
 .ui-menu--pop { position: fixed; inset: auto; top: var(--menu-y, 0); left: var(--menu-x, 0); margin: 0; overflow: visible; }
 .ui-menu--pop:not(:popover-open) { display: none; }
-.ui-menu--pop:popover-open { animation: ui-fade var(--m-quick) var(--ease-out); }
+.ui-menu--pop:popover-open { animation: ui-fade var(--m-quick) var(--ease-spring); }
 .ui-menu--pop:focus { outline: 0; }
 
 /* ---------- 起点选择：选之前是一列单选行，选之后收成一行 ---------- */
@@ -576,7 +584,7 @@ a.ui-btn { text-decoration: none; }
 /* 单选圈照组件库画：细的线色边框，选中时框变墨色、中间一个墨点；不用浏览器自己那个深灰的圈（审计第四轮 D10）
    The radio is drawn by the kit: a thin line-colour ring that turns ink with an ink dot when checked, not the browser's own dark grey ring (audit round 4, D10) */
 .ui-pick__opt input { width: var(--size-icon); height: var(--size-icon); margin: 3px 0 0; display: grid; place-items: center; border: 1px solid var(--l-line-strong); border-radius: var(--r-full); background: var(--l-surface); appearance: none; cursor: pointer; }
-.ui-pick__opt input::before { width: calc(var(--size-icon) / 2); height: calc(var(--size-icon) / 2); border-radius: var(--r-full); background: var(--l-ink); transform: scale(0); transition: transform var(--m-quick) var(--ease-out); content: ''; }
+.ui-pick__opt input::before { width: calc(var(--size-icon) / 2); height: calc(var(--size-icon) / 2); border-radius: var(--r-full); background: var(--l-ink); transform: scale(0); transition: transform var(--m-quick) var(--ease-spring); content: ''; }
 .ui-pick__opt input:checked { border-color: var(--l-ink); }
 .ui-pick__opt input:checked::before { transform: scale(1); }
 .ui-pick__opt input:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
@@ -727,7 +735,7 @@ a.ui-btn { text-decoration: none; }
   /* 标题、图标和分隔线都从 16 开始，和页面的边距同一条竖线（审计第二轮 D10） / Title, icons and divider all start at 16, the page's gutter (audit round 2, D10) */
   .ui-menu--pop { top: auto; right: 0; bottom: 0; left: 0; width: 100%; padding: var(--s-2) var(--s-1) calc(var(--s-2) + env(safe-area-inset-bottom)); border-width: 1px 0 0; border-radius: var(--r-3) var(--r-3) 0 0; }
   .ui-menu--pop .ui-menu__sep { margin-inline: var(--s-3); }
-  .ui-menu--pop:popover-open { animation: ui-sheet-in var(--m-base) var(--ease-out); }
+  .ui-menu--pop:popover-open { animation: ui-sheet-in var(--m-base) var(--ease-spring); }
   .ui-menu--pop::backdrop { background: var(--scrim); }
   /* 弹层的遮罩不接点按（点下去会落到下面的开关上）：从弹层往上铺一屏透明的接住，点在它上面就是点在弹层上。跟着弹层定位，滑入动画的
      transform 也不会把它缩成弹层那么大
@@ -754,8 +762,9 @@ a.ui-btn { text-decoration: none; }
   .ui-tabs__ind, .ui-seg__ind { transition: none; }
   .ui-btn:active:not(:disabled) { transform: none; }
   .ui-btn__chev { transition: none; }
-  .ui-num__digit--pop, .ui-banner, .ui-swap, .ui-shake { animation: none; }
-  .ui-rise, .ui-fade, .ui-savebar--enter, .ui-menu--pop:popover-open { animation: ui-fade var(--m-quick) var(--ease-out); }
+  .ui-num__char { transition: none; }
+  .ui-banner, .ui-shake { animation: none; }
+  .ui-rise, .ui-fade, .ui-savebar--enter, .ui-menu--pop:popover-open { animation: ui-fade var(--m-quick) var(--ease-spring); }
   .ui-expand::details-content { transition: none; }
   .ui-check path { animation: none; stroke-dashoffset: 0; }
   .ui-spin { animation-duration: calc(var(--m-spin) * 3); }
@@ -960,7 +969,7 @@ button.ui-link { position: relative; min-height: 0; padding: 0; border: 0; backg
 /* 顶层里的弹层：位置由脚本按按钮算好写进 --help-x / --help-y / In the top layer: the script writes the position from the button into --help-x / --help-y */
 .ui-help__pop { position: fixed; inset: auto; top: var(--help-y, 0); left: var(--help-x, 0); width: min(22rem, calc(100vw - var(--s-4) * 2)); margin: 0; padding: var(--s-3) var(--s-4) var(--s-2); overflow: visible; border: 1px solid var(--l-hair); border-radius: var(--r-3); background: var(--l-surface); box-shadow: var(--shadow-pop); color: var(--l-ink); font-family: var(--f-body); font-size: var(--t-2); font-weight: var(--w-normal); line-height: var(--lh-base); letter-spacing: normal; text-align: left; text-transform: none; white-space: normal; outline: 0; }
 .ui-help__pop:not(:popover-open) { display: none; }
-.ui-help__pop:popover-open { animation: ui-fade var(--m-quick) var(--ease-out); }
+.ui-help__pop:popover-open { animation: ui-fade var(--m-quick) var(--ease-spring); }
 .ui-help__title { display: block; margin-bottom: var(--s-1); font-size: var(--t-3); font-weight: var(--w-medium); }
 .ui-help__pop p { margin: 0 0 var(--s-2); color: var(--l-ink-2); }
 .ui-help__more { margin: 0 calc(var(--s-2) * -1); padding: var(--s-1) var(--s-2); border: 0; border-radius: var(--r-1); background: none; color: var(--accent); font: inherit; font-weight: var(--w-medium); cursor: pointer; }
@@ -968,7 +977,7 @@ button.ui-link { position: relative; min-height: 0; padding: 0; border: 0; backg
 /* 手机：和菜单一样从底部升起，后面压暗 / Phones: rises from the bottom like the menus, with the page dimmed behind */
 @media (max-width: 640px) {
   .ui-help__pop { top: auto; right: 0; bottom: 0; left: 0; width: 100%; padding: var(--s-4) var(--s-4) calc(var(--s-3) + env(safe-area-inset-bottom)); border-width: 1px 0 0; border-radius: var(--r-3) var(--r-3) 0 0; }
-  .ui-help__pop:popover-open { animation: ui-sheet-in var(--m-base) var(--ease-out); }
+  .ui-help__pop:popover-open { animation: ui-sheet-in var(--m-base) var(--ease-spring); }
   .ui-help__pop::backdrop { background: var(--scrim); }
 }
 
