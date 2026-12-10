@@ -10,6 +10,7 @@ import { useToast } from '../composables/useToast'
 import { isCnameTarget, isTtl, TTL_PROBLEM } from '../config-model/grammar'
 import { isDomain, isIp, kernelDomain, mappingDomain, mappingIsIp, splitList, type Mapping } from '../config-model/model'
 import { useNarrowDesktop, usePhone } from './phone'
+import { reveal } from './reveal'
 import { changedMappingIds, draftGeneration, model, newId, trackDialogEdits } from './store'
 import { canCname } from './useConfigDocument'
 
@@ -49,7 +50,7 @@ function submit(): void {
   // 加在最后：从上往下第一条命中的生效，后加的不抢前面的 / Appended: the first match wins, so a new row never overrides earlier ones
   const row = { id: newId(), domain: domainOf(add.domain), target: add.target.trim(), ttl: null, enabled: true }
   model.mappings.push(row)
-  void nextTick(() => { const el = document.querySelector<HTMLElement>(`[data-rw="${row.id}"]`); el?.scrollIntoView({ block: 'nearest' }); el?.classList.add('is-fresh'); setTimeout(() => el?.classList.remove('is-fresh'), 1600) })
+  void nextTick(() => reveal(document.querySelector(`[data-rw="${row.id}"]`), true))
   add.domain = ''
   add.target = ''
   addError.value = ''

@@ -100,6 +100,7 @@ function act(rule: Rule, value: string): void {
     const copy = { ...JSON.parse(JSON.stringify(rule)) as Rule, id: newId(), name: rule.name.trim() ? `${rule.name} 副本` : '', edited: new Date().toISOString() }
     list.splice(at + 1, 0, copy)
     // 副本就排在下面、闪一下，不再弹提示 / The copy sits right below and flashes, so no toast
+    toast.say(rule.name.trim() ? `已复制为「${copy.name}」` : '已复制一条，排在它下面')
     revealRule(copy.id, true)
   } else if (value === 'up') move(at - 1)
   else if (value === 'down') move(at + 1)

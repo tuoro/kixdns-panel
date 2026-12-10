@@ -33,8 +33,12 @@ test('新配置页：读入、快速添加、打开、保存并应用 @responsiv
   await page.getByRole('button', { name: '完成', exact: true }).click()
   // 桌面上那一行闪一下就是回应；手机上保存条看不见，提示说还要保存 / On desktop the row's flash is the answer; on a phone the save bar is out
   // of view, so a toast says a save is still due
+  // 读屏听到的那句不显示出来 / The line screen readers hear is not shown
   if (mobile) await expect(page.locator('.toast', { hasText: '已更新「示例站点」，保存后生效' })).toBeVisible()
-  else await expect(row).toHaveClass(/is-fresh/)
+  else {
+    await expect(row).toHaveClass(/is-fresh/)
+    await expect(page.locator('.toast-stack .visually-hidden')).toHaveText('已更新「示例站点」')
+  }
   await expect(row).toContainText('示例站点')
   // 保存：先校验再写入，保存条说「已生效 · 版本 #N」，页头版本跟着变 / Save: validate then write; the bar says 已生效 · 版本 #N and the header version follows
   await page.getByRole('button', { name: '保存并应用', exact: true }).click()
@@ -75,6 +79,10 @@ test('新配置页：上游组、域名映射、基础设置三页 @responsive',
   await drawer.getByPlaceholder(/dns-query/).first().fill('223.5.5.5')
   await drawer.getByRole('button', { name: '新建', exact: true }).click()
   await expect(page.locator('.gcard')).toHaveCount(2)
+  // 和规则一样：新卡闪一下就是回应，手机上提示说还要保存 / As with rules: the new card flashing is the answer, and on a phone a toast
+  // says a save is still due
+  if (mobile) await expect(page.locator('.toast', { hasText: '已新建上游组「国内」，保存后生效' })).toBeVisible()
+  else await expect(page.locator('.gcard').last()).toHaveClass(/is-fresh/)
   await expect(page.locator('.cfg__savebar')).toContainText('已修改')
   // 域名映射：加一条，表里出现，类型列说会回什么记录 / Mapping: add one row, it appears with the record type it will answer
   await page.goto('/config?v2=1&section=mapping')

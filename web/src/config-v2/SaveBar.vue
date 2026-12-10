@@ -3,6 +3,7 @@ import { ChevronDown, ShieldCheck } from '@lucide/vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import UiNumber from '../components/ui/UiNumber.vue'
 import UiDotText from '../components/ui/UiDotText.vue'
+import { vSwap } from '../ui/motion'
 import { useBarHeight } from '../composables/useBarHeight'
 import { restartingKixdns } from '../composables/useServiceStart'
 import { useToast } from '../composables/useToast'
@@ -47,6 +48,22 @@ const validated = computed(() => (draftStage.value === 'idle' && validation.valu
 watch(() => JSON.stringify(model), () => { validation.value = null })
 // 合成落地换上文件不算再改一笔：保存没成的那句留着，不一闪就没 / A build landing with its file is no fresh edit: a failed save's line stays instead of flashing away
 watch(() => userPart(model), () => editTouched())
+// 状态行现在说的是哪一种：换一种时新的话从模糊里淡入，同一种里的走秒、计数照常变 / Which kind of line the status shows: a new kind
+// fades in from a blur, while seconds and counts within one kind change as usual
+const phase = computed(() => {
+  const now = draftStage.value
+  if (now === 'done' || now === 'applying' || now === 'failed') return now
+  if (now === 'building' || (waitingForBuild.value && now === 'checking')) return 'building'
+  // 排在单独的「校验」后面的保存：状态和直接保存一样写「第 1 步 · 校验」，不和「保存中」各说各的 / A save queued behind a lone 校验
+  // reads 「第 1 步 · 校验」 like a direct save, not 「校验中」 beside 保存中
+  if (now === 'checking') return queued.value ? 'validating' : 'checking'
+  if (now === 'validating') return now
+  if (props.jsonError) return 'json'
+  if (cnameBlocked.value) return 'cname'
+  if (pipelineClash.value) return 'clash'
+  if (validated.value) return 'validated'
+  return changeCount.value === 0 ? 'unfolded' : 'changed'
+})
 
 function onKey(event: KeyboardEvent): void {
   if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') {
@@ -170,15 +187,14 @@ function discard(): void {
   <Transition name="cfg-savebar">
     <!-- 恢复版本还在读：读回来的会换掉草稿，保存条也先不能按（和下面的列表一样调淡） / A restore is still reading: what comes back replaces the draft, so the bar takes no presses either (dimmed like the list) -->
     <footer v-if="visible" ref="bar" class="ui-savebar cfg__savebar" :inert="rereading || undefined" :aria-busy="rereading || undefined" :class="{ 'ui-savebar--err': draftStage === 'failed' || Boolean(jsonError) || cnameBlocked || Boolean(pipelineClash), 'savebar--wrap': draftStage === 'done' && pending }">
-      <p :key="draftStage === 'failed' ? `f-${note}` : 'state'" ref="statusLine" tabindex="-1" data-focus-landing class="ui-savebar__status" :class="{ 'ui-shake': draftStage === 'failed' }" :role="draftStage === 'failed' || jsonError ? 'alert' : 'status'">
-        <template v-if="draftStage === 'done'"><svg class="ui-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg><span class="ui-savebar__detail"><UiDotText :parts="note.split(' · ')" /></span></template>
+      <p :key="draftStage === 'failed' ? `f-${note}` : 'state'" ref="statusLine" v-swap="phase" tabindex="-1" data-focus-landing class="ui-savebar__status" :class="{ 'ui-shake': draftStage === 'failed' }" :role="draftStage === 'failed' || jsonError ? 'alert' : 'status'">
+        <template v-if="phase === 'done'"><svg class="ui-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg><span class="ui-savebar__detail"><UiDotText :parts="note.split(' · ')" /></span></template>
         <!-- 保存的第 0 步、或者校验之前在等拦截列表合成：都照实写在等它，走秒 / A save's step 0, or a check, waiting for the blocklists' build: both say so, with the time running -->
-        <template v-else-if="draftStage === 'building' || (waitingForBuild && draftStage === 'checking')"><span class="ui-spin" aria-hidden="true"></span><span class="ui-savebar__detail"><UiDotText :parts="['等拦截列表合成', ...(elapsed ? [elapsed] : [])]" /></span></template>
-        <!-- 排在单独的「校验」后面的保存：状态和直接保存一样写「第 1 步 · 校验」，不和「保存中」各说各的 / A save queued behind a lone 校验 reads 「第 1 步 · 校验」 like a direct save, not 「校验中」 beside 保存中 -->
-        <template v-else-if="draftStage === 'checking' && !queued"><span class="ui-spin" aria-hidden="true"></span><span class="ui-savebar__detail">校验中</span></template>
-        <template v-else-if="draftStage === 'validating' || draftStage === 'checking'"><span class="ui-spin" aria-hidden="true"></span><span class="ui-savebar__detail"><UiDotText :parts="['第 1 步', '校验', ...(elapsed ? [elapsed] : [])]" /></span></template>
-        <template v-else-if="draftStage === 'applying'"><span class="ui-spin" aria-hidden="true"></span><span class="ui-savebar__detail"><UiDotText :parts="deferSave ? ['存成待应用版本', ...(elapsed ? [elapsed] : [])] : ['第 2 步', '写入并应用', ...(elapsed ? [elapsed] : [])]" /></span></template>
-        <template v-else-if="draftStage === 'failed'">
+        <template v-else-if="phase === 'building'"><span class="ui-spin" aria-hidden="true"></span><span class="ui-savebar__detail"><UiDotText :parts="['等拦截列表合成', ...(elapsed ? [elapsed] : [])]" /></span></template>
+        <template v-else-if="phase === 'checking'"><span class="ui-spin" aria-hidden="true"></span><span class="ui-savebar__detail">校验中</span></template>
+        <template v-else-if="phase === 'validating'"><span class="ui-spin" aria-hidden="true"></span><span class="ui-savebar__detail"><UiDotText :parts="['第 1 步', '校验', ...(elapsed ? [elapsed] : [])]" /></span></template>
+        <template v-else-if="phase === 'applying'"><span class="ui-spin" aria-hidden="true"></span><span class="ui-savebar__detail"><UiDotText :parts="deferSave ? ['存成待应用版本', ...(elapsed ? [elapsed] : [])] : ['第 2 步', '写入并应用', ...(elapsed ? [elapsed] : [])]" /></span></template>
+        <template v-else-if="phase === 'failed'">
           <span class="ui-savebar__verdict">{{ verdict }}</span>
           <!-- 内核不认面板的配置块：改草稿没用，出路是更新内核，链接跟在那句后面 / The kernel does not take the panel's block: editing the draft
                cannot help, updating the kernel can, with the link after the sentence -->
@@ -189,16 +205,16 @@ function discard(): void {
           <!-- 别处先存了一个版本：不覆盖它，重新读取再改 / Someone else saved first: never overwrite it; reload and redo -->
           <span v-if="conflict" class="savebar__acts"><button class="ui-btn ui-btn--text ui-btn--sm savebar__act" type="button" @click="emit('download')">下载草稿</button><button class="ui-btn ui-btn--text ui-btn--sm savebar__act" type="button" @click="emit('reload')">重新读取</button></span>
         </template>
-        <template v-else-if="jsonError"><span class="ui-savebar__verdict">JSON 写错了</span><small><button class="ui-objlink" type="button" @click="emit('reveal', jsonError.line, jsonError.column)">第 {{ jsonError.line }} 行第 {{ jsonError.column }} 列</button> · {{ jsonError.reason }}</small></template>
+        <template v-else-if="phase === 'json' && jsonError"><span class="ui-savebar__verdict">JSON 写错了</span><small><button class="ui-objlink" type="button" @click="emit('reveal', jsonError.line, jsonError.column)">第 {{ jsonError.line }} 行第 {{ jsonError.column }} 列</button> · {{ jsonError.reason }}</small></template>
         <!-- 有内核不支持的 CNAME 回答：保存不了，页面上方的提示说是哪几处 / CNAME answers the kernel does not support: saving cannot happen, and the notice above names them -->
-        <template v-else-if="cnameBlocked"><span class="ui-savebar__verdict">保存不了</span><small>内核不支持 CNAME 回答，见页面上方</small></template>
+        <template v-else-if="phase === 'cname'"><span class="ui-savebar__verdict">保存不了</span><small>内核不支持 CNAME 回答，见页面上方</small></template>
         <!-- 两个同名的列表：内核不收，保存不了，说是哪个名字（只有 JSON 里手写才会这样） / Two lists of one name: the kernel refuses them,
              so the save cannot happen and the name is said (only a hand-written JSON gets here) -->
-        <template v-else-if="pipelineClash"><span class="ui-savebar__verdict">保存不了</span><small>{{ clashNote(pipelineClash) }}</small></template>
+        <template v-else-if="phase === 'clash'"><span class="ui-savebar__verdict">保存不了</span><small>{{ clashNote(pipelineClash) }}</small></template>
         <!-- 有提醒时说几条、一条条列出来：照样能保存，但值得先看一眼 / With warnings, say how many and list them: saving still works, but they are
              worth a look first -->
-        <template v-else-if="validated"><span class="ui-dot" aria-hidden="true"></span><span class="ui-savebar__detail"><UiDotText :parts="validationWarnings.length ? ['校验通过', `${validationWarnings.length}\u00a0条提醒：照样生效，但值得知道`] : tight ? ['校验通过'] : ['校验通过', '可以保存']" /></span><span v-if="validationWarnings.length" class="savebar__reasons" role="list"><span v-for="(warning, i) in validationWarnings" :key="i" role="listitem"><RuleText :text="warning" @rule="emit('rule', $event)" @group="emit('group', $event)" /></span></span></template>
-        <template v-else-if="changeCount === 0"><span class="ui-dot ui-dot--ink" aria-hidden="true"></span><span class="ui-savebar__detail">{{ jsonDirty ? 'JSON 有修改' : '右侧规则的修改还没放进草稿' }}<small v-if="deferSave && !phone"> · {{ deferNote }}</small></span></template>
+        <template v-else-if="phase === 'validated'"><span class="ui-dot" aria-hidden="true"></span><span class="ui-savebar__detail"><UiDotText :parts="validationWarnings.length ? ['校验通过', `${validationWarnings.length}\u00a0条提醒：照样生效，但值得知道`] : tight ? ['校验通过'] : ['校验通过', '可以保存']" /></span><span v-if="validationWarnings.length" class="savebar__reasons" role="list"><span v-for="(warning, i) in validationWarnings" :key="i" role="listitem"><RuleText :text="warning" @rule="emit('rule', $event)" @group="emit('group', $event)" /></span></span></template>
+        <template v-else-if="phase === 'unfolded'"><span class="ui-dot ui-dot--ink" aria-hidden="true"></span><span class="ui-savebar__detail">{{ jsonDirty ? 'JSON 有修改' : '右侧规则的修改还没放进草稿' }}<small v-if="deferSave && !phone"> · {{ deferNote }}</small></span></template>
         <template v-else><span class="ui-dot ui-dot--ink" aria-hidden="true"></span><span class="ui-savebar__detail"><button class="ui-objlink savebar__review" type="button" aria-haspopup="dialog" title="看看改了哪些" @click="review">已修改 <b class="ui-savebar__count"><UiNumber :value="String(changeCount)" /></b> 处</button><small v-if="deferSave && !phone"> · {{ deferNote }}</small></span></template>
       </p>
       <!-- JSON 写错时只留「放弃修改」：改不好也能回到草稿 / With broken JSON only 放弃修改 stays, so the way back to the draft is always there -->

@@ -91,6 +91,7 @@ watch([topModal, () => toast.messages.value.length], remeasure)
         </button>
       </div>
     </UiList>
+    <span v-if="toast.spoken.value.text" :key="toast.spoken.value.id" class="visually-hidden">{{ toast.spoken.value.text }}</span>
   </div>
   </Teleport>
 </template>

@@ -2456,7 +2456,9 @@ test('删除待应用的版本时赶上每 5 秒那次看：不说别处改过�
     await new Promise((resolve) => setTimeout(resolve, 300))
     await doc.checkPending()
   })
-  await expect.poll(() => toastTexts(page), { timeout: 8000 }).toContainEqual(expect.stringContaining(`#${pending} 已删除`))
+  // 那一行收起就是回应，读屏听到一句 / The row closing is the answer, and screen readers hear a line
+  await expect(page.locator('.hist__row', { hasText: `#${pending} ·` })).toHaveCount(0, { timeout: 8000 })
+  await expect(page.locator('.toast-stack .visually-hidden')).toHaveText(`配置版本 #${pending} 已删除`)
   await page.evaluate(() => localStorage.removeItem('kixdns:demo-read-slow'))
   expect((await toastTexts(page)).filter((text) => text.includes('别处改过了'))).toEqual([])
 })

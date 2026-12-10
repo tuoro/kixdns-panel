@@ -372,7 +372,8 @@ body { background: var(--l-canvas); }
 :where(.rrow, .rw__row, .bl__row, .cform__row).ui-list-move { background-color: var(--l-surface); }
 .cform__group :where(.cform__row).ui-list-move { background-color: var(--l-sunk); }
 .rrow.is-lifted { opacity: .4; }
-.rrow.is-fresh { animation: row-fresh calc(var(--m-spin) * 2) var(--ease-spring); }
+/* 刚改过、刚加上的一行（一张卡）闪一下淡绿底，见 config-v2/reveal.ts / A row (or card) just changed or added flashes pale green, see config-v2/reveal.ts */
+:where(.rrow, .rw__row, .gcard).is-fresh { animation: row-fresh calc(var(--m-spin) * 2) var(--ease-spring); }
 @keyframes row-fresh { from { background: var(--ok-tint-l); } }
 .rrow__grip { position: absolute; inset: 0; display: none; place-items: center; padding: 0; border: 0; border-radius: var(--r-1); background: var(--l-surface); color: var(--l-ink-2); cursor: grab; touch-action: none; }
 @media (hover: hover) {
@@ -479,9 +480,6 @@ a.rrow__hits { text-decoration: underline; text-decoration-color: var(--l-edge-h
   .rgroups { margin-top: var(--s-5); }
   .rgroups__head > div { display: contents; }
   .rgroups__title { grid-area: title; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .rrow.is-fresh { animation: none; }
 }
 .opill { background: var(--l-sunk); }
 .opill__verb, .opill--pass .opill__verb { color: var(--l-ink-3); }
@@ -1553,7 +1551,6 @@ a.rrow__hits { text-decoration: underline; text-decoration-color: var(--l-edge-h
 .rwi li.is-bad > span { color: var(--l-ink-3); text-decoration: line-through; }
 .rwi small { color: var(--err-l); font-size: var(--t-1); }
 .rw__d .rrow__changed, .gcard__name .rrow__changed { display: inline-block; margin-left: var(--s-2); vertical-align: middle; }
-.rw__row.is-fresh { animation: row-fresh calc(var(--m-spin) * 2) var(--ease-spring); }
 @media (max-width: 640px) {
   .rw__arrow { display: none; }
   .rw__lead .toolbar__lead { flex: 1 1 0; }

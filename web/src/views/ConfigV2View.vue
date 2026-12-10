@@ -27,7 +27,7 @@ import SaveBar from '../config-v2/SaveBar.vue'
 import SettingsTab from '../config-v2/SettingsTab.vue'
 import UpstreamsTab from '../config-v2/UpstreamsTab.vue'
 import { useCompact, usePhone, useWide } from '../config-v2/phone'
-import { revealRule } from '../config-v2/reveal'
+import { reveal, revealRule } from '../config-v2/reveal'
 import { dialogEdits, dirty, discardOnLeave, sectionEdits, discardWithUndo, editorEdited, importReport, importSource, jsonEdited, model, replaceModel, reportOpen, ui, unsaved } from '../config-v2/store'
 import { applyBusy, bulkDeleting, busy, checkFirst, checkInstead, checkPending, heldLostSave, keepDraftForUpdate, leaveMark, saveBarShown, promiseDraftKept, recheckKernelRefusal, lostWrite, lostWriteWhy, pageLocked, refuseWhileLocked, whenSettledOrLocked, deleting, deferSave, hasPending, origin, rereading, restoredCount, conflict, dropEditsAfterSave, saveInFlight, onlySaving, leavingDuringSave, stayedDuringSave, setViewing, applyError, applyNow, canApplyNow, canCname, capabilityError, currentVersionId, doc, failureCause, hasApplyFailure, headerAction, headerLine, load, loadError, save, loading, pendingVersionId, refreshRuntime, beginOwnWrite, readAfterOwnWrite, readFresh, readQuietly, restartPending, restartRollback, runtimeDown, runtimeStopped, runtimeUnavailable, cnameInUse, cnameUse, runningWarningsNote, startupNote } from '../config-v2/useConfigDocument'
 import { dismissBlocklistToasts } from '../config-v2/useBlocklists'
@@ -130,10 +130,7 @@ async function closeRule(): Promise<void> {
 async function ruleSaved(rule: Rule, isNew: boolean): Promise<void> {
   editor.value = null
   await leaveEditorHistory()
-  // 那一行闪一下就是回应，不再弹提示；手机上编辑器占整页，完成时保存条还看不见，提示里说一句还要保存
-  // The row's flash is the answer, so no toast; on a phone the editor fills the page and the save bar is not in view at 完成, so a toast
-  // says a save is still due
-  if (phone.value) toast.success(`${isNew ? '已添加' : '已更新'}「${ruleTitle(rule)}」，保存后生效`)
+  answerInPlace(`${isNew ? '已添加' : '已更新'}「${ruleTitle(rule)}」`)
   // 焦点回到这一行，键盘接着往下走，不掉到页面开头 / Focus returns to the row so the keyboard carries on from there instead of dropping to the page start
   revealRule(rule.id, true)
 }
@@ -158,9 +155,17 @@ watch(inspector, (now, before) => {
     void router.replace({ query: { ...route.query, rule: undefined } }).finally(() => { layoutSwap = false })
   }
 }, { flush: 'pre' })
+// 编辑完回到列表：那一行（一张卡）闪一下就是回应，读屏听到一句；手机上编辑占满屏幕，完成时保存条还看不见，提示里说一句还要保存
+// Back on the list after editing: the row (or card) flashing is the answer, and screen readers hear a line; on a phone the editor
+// fills the screen and the save bar is not in view at 完成, so a toast says a save is still due
+function answerInPlace(done: string): void {
+  if (phone.value) toast.success(`${done}，保存后生效`)
+  else toast.say(done)
+}
 function groupSaved(group: UpstreamGroup, isNew: boolean): void {
   groupEditor.value = null
-  toast.success(isNew ? `已新建上游组「${group.name}」` : `已更新「${group.name}」`)
+  answerInPlace(isNew ? `已新建上游组「${group.name}」` : `已更新「${group.name}」`)
+  void nextTick(() => reveal(document.querySelector(`[data-group="${group.id}"]`), true))
 }
 // 打开上游组抽屉：锁着时不开新的，说一句（锁住以前开着的整页编辑器里还点得到「在上游组里修改」） / Open the upstream group drawer: no new one
 // while locked, and a line says why (the full-page editor open since before the lock still offers 在上游组里修改)

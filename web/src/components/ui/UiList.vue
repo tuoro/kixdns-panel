@@ -1,5 +1,6 @@
 <script lang="ts">
 import { Fragment, TransitionGroup, defineComponent, h, onBeforeUpdate, onMounted, onUpdated, type VNode } from 'vue'
+import { reduced, timing, token } from '../../ui/motion'
 
 // 列表的增删和换位。不加外层元素，包在 v-for 外面就行，排版一点不变。
 // 换位：换了位置的项滑到新位置。位置按列表自己的容器量，整个列表跟着上面的东西挪了不算换位。
@@ -29,10 +30,6 @@ export default defineComponent({
     // This update swaps quietly (several items at once, a new filter, an item following the pointer): set at render, cleared after
     let calm = false
 
-    const token = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim()
-    const timing = (duration: string, delay?: string): KeyframeAnimationOptions =>
-      ({ duration: parseFloat(token(duration)), delay: delay ? parseFloat(token(delay)) : 0, easing: token('--ease-spring') })
-    const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches
     // 跟着指针的项（data-instant）进出时，被它挤动的也不滑 / When an item following the pointer (data-instant) comes or goes, what it
     // pushes does not slide either
     const quiet = (item: HTMLElement) => {
