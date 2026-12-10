@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ChevronDown, ChevronRight, Plus, Trash2, X } from '@lucide/vue'
 import UiHelp from '../components/ui/UiHelp.vue'
+import UiLeave from '../components/ui/UiLeave.vue'
 import UiList from '../components/ui/UiList.vue'
 import { computed, nextTick, ref, useId } from 'vue'
 import UiMenu from '../components/ui/UiMenu.vue'
@@ -187,19 +188,21 @@ function addGroup(): void {
     </UiList>
     <UiMenu :items="nested ? menu.filter((m) => m.value !== GROUP) : menu" label="添加条件" align="start" :trigger-class="phone ? 'cform__padd' : 'ui-btn ui-btn--text ui-btn--sm ui-btn--inline cform__add'" @select="add"><Plus :size="14" aria-hidden="true" />添加条件<ChevronDown v-if="!phone" :size="14" aria-hidden="true" /></UiMenu>
   </div>
-  <PhoneSheet v-if="phone && editingCond" :title="def(editingCond).label" @close="editing = null">
-    <UiTabs v-if="!def(editingCond).values || def(editingCond).ops.length === 2" :model-value="op(editingCond).value" :items="ops(editingCond)" :label="`${def(editingCond).label}怎么比`" variant="segment" @update:model-value="setOp(editing!, $event)" />
-    <UiSelect v-else :model-value="op(editingCond).value" :options="ops(editingCond)" :label="`${def(editingCond).label}怎么比`" @update:model-value="setOp(editing!, $event)" />
-    <template v-if="def(editingCond).values">
-      <GeositeInput v-if="isGeo(editingCond)" :model-value="editingCond.values" :label="def(editingCond).label" :placeholder="def(editingCond).placeholder" :valid="valid(editingCond)" :invalid="Boolean(problem(editingCond))" @update:model-value="patch(editing!, { values: $event })">
-        <p v-if="geoWarn(editingCond)" class="ui-field-warn">{{ geoWarn(editingCond) }}</p>
-        <p v-if="geoNote(editingCond)" class="ui-field-note">{{ geoNote(editingCond) }}</p>
-        <p v-if="geoUnchecked(editingCond)" class="ui-field-note">{{ geoUnchecked(editingCond) }}</p>
-      </GeositeInput>
-      <ChipsInput v-else :model-value="editingCond.values" :label="def(editingCond).label" :placeholder="def(editingCond).placeholder" :suggestions="SUGGEST[editingCond.field] ?? []" :upper="def(editingCond).upper" :spaces="editingCond.field === 'txt'" :valid="valid(editingCond)" :invalid="Boolean(problem(editingCond))" @update:model-value="setValues(editing!, $event)" />
-      <p v-if="wildcardConflict(editingCond)" class="ui-field-error">{{ wildcardConflict(editingCond) }}</p>
-      <p class="cform__help">{{ sheetHelp(editingCond) }}</p>
-    </template>
-    <template #foot><button class="ui-btn ui-btn--text psheet__delete" type="button" @click="remove(editing!)"><Trash2 :size="16" aria-hidden="true" />删除</button></template>
-  </PhoneSheet>
+  <UiLeave>
+    <PhoneSheet v-if="phone && editingCond" :title="def(editingCond).label" @close="editing = null">
+      <UiTabs v-if="!def(editingCond).values || def(editingCond).ops.length === 2" :model-value="op(editingCond).value" :items="ops(editingCond)" :label="`${def(editingCond).label}怎么比`" variant="segment" @update:model-value="setOp(editing!, $event)" />
+      <UiSelect v-else :model-value="op(editingCond).value" :options="ops(editingCond)" :label="`${def(editingCond).label}怎么比`" @update:model-value="setOp(editing!, $event)" />
+      <template v-if="def(editingCond).values">
+        <GeositeInput v-if="isGeo(editingCond)" :model-value="editingCond.values" :label="def(editingCond).label" :placeholder="def(editingCond).placeholder" :valid="valid(editingCond)" :invalid="Boolean(problem(editingCond))" @update:model-value="patch(editing!, { values: $event })">
+          <p v-if="geoWarn(editingCond)" class="ui-field-warn">{{ geoWarn(editingCond) }}</p>
+          <p v-if="geoNote(editingCond)" class="ui-field-note">{{ geoNote(editingCond) }}</p>
+          <p v-if="geoUnchecked(editingCond)" class="ui-field-note">{{ geoUnchecked(editingCond) }}</p>
+        </GeositeInput>
+        <ChipsInput v-else :model-value="editingCond.values" :label="def(editingCond).label" :placeholder="def(editingCond).placeholder" :suggestions="SUGGEST[editingCond.field] ?? []" :upper="def(editingCond).upper" :spaces="editingCond.field === 'txt'" :valid="valid(editingCond)" :invalid="Boolean(problem(editingCond))" @update:model-value="setValues(editing!, $event)" />
+        <p v-if="wildcardConflict(editingCond)" class="ui-field-error">{{ wildcardConflict(editingCond) }}</p>
+        <p class="cform__help">{{ sheetHelp(editingCond) }}</p>
+      </template>
+      <template #foot><button class="ui-btn ui-btn--text psheet__delete" type="button" @click="remove(editing!)"><Trash2 :size="16" aria-hidden="true" />删除</button></template>
+    </PhoneSheet>
+  </UiLeave>
 </template>

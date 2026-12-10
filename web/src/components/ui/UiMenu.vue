@@ -2,6 +2,7 @@
 import { MoreHorizontal } from '@lucide/vue'
 import type { Component } from 'vue'
 import { nextTick, onBeforeUnmount, ref, useId } from 'vue'
+import UiLeave from './UiLeave.vue'
 
 export interface UiMenuItem {
   value: string
@@ -175,14 +176,16 @@ defineExpose({ close: () => hide(false) })
     <button ref="trigger" :class="triggerClass ?? ['ui-icon-btn', { 'ui-icon-btn--sm': size === 'sm' }]" type="button" :aria-label="label" :title="label" aria-haspopup="menu" :aria-expanded="open" :aria-controls="id" @pointerdown="onTriggerPointerDown" @click="toggle">
       <slot><MoreHorizontal :size="size === 'sm' ? 14 : 16" aria-hidden="true" /></slot>
     </button>
-    <div v-if="open" :id="id" ref="list" popover="manual" class="ui-menu ui-menu--pop" role="menu" tabindex="-1" :aria-label="label" @keydown="onKey" @click="onSheetClick">
-      <p class="ui-menu__title" aria-hidden="true">{{ title ?? label }}</p>
-      <template v-for="(item, index) in items" :key="item.value">
-        <div v-if="item.danger && index > 0 && !items[index - 1]?.danger" class="ui-menu__sep" role="separator"></div>
-        <button class="ui-menu__item" :class="{ 'ui-menu__item--danger': item.danger }" type="button" role="menuitem" tabindex="-1" :disabled="item.disabled" @click="choose(item)">
-          <component :is="item.icon" v-if="item.icon" :size="14" aria-hidden="true" />{{ item.label }}
-        </button>
-      </template>
-    </div>
+    <UiLeave>
+      <div v-if="open" :id="id" ref="list" popover="manual" class="ui-menu ui-menu--pop" role="menu" tabindex="-1" :aria-label="label" @keydown="onKey" @click="onSheetClick">
+        <p class="ui-menu__title" aria-hidden="true">{{ title ?? label }}</p>
+        <template v-for="(item, index) in items" :key="item.value">
+          <div v-if="item.danger && index > 0 && !items[index - 1]?.danger" class="ui-menu__sep" role="separator"></div>
+          <button class="ui-menu__item" :class="{ 'ui-menu__item--danger': item.danger }" type="button" role="menuitem" tabindex="-1" :disabled="item.disabled" @click="choose(item)">
+            <component :is="item.icon" v-if="item.icon" :size="14" aria-hidden="true" />{{ item.label }}
+          </button>
+        </template>
+      </div>
+    </UiLeave>
   </span>
 </template>
