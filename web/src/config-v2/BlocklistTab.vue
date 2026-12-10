@@ -6,6 +6,7 @@ import type { BlocklistSkippedLine } from '../api/types'
 import UiDotText from '../components/ui/UiDotText.vue'
 import UiEmpty from '../components/ui/UiEmpty.vue'
 import UiHelp from '../components/ui/UiHelp.vue'
+import UiList from '../components/ui/UiList.vue'
 import UiMenu from '../components/ui/UiMenu.vue'
 import UiSelect from '../components/ui/UiSelect.vue'
 import { useSession } from '../composables/useSession'
@@ -531,29 +532,31 @@ function actDevice(d: BlockDevice, value: string): void {
         <div class="bl__table">
           <div class="bl__cols" aria-hidden="true"><span>列表</span><span class="bl__col-about">内容</span><span>规则</span><span>更新</span><span>启用</span></div>
           <ul class="bl__list">
-            <li v-for="s in card.list" :key="s.id" class="bl__row" :class="{ 'is-off': !s.enabled }">
-              <span class="bl__name">
-                <span class="bl__nm"><b :title="s.name">{{ s.name }}</b><span v-if="changedSubscriptionIds.has(s.id)" class="ui-dot ui-dot--ink bl__changed" role="img" :aria-label="added(s) ? '新加的，还没保存' : '改过，还没保存'" :title="added(s) ? '新加的，还没保存' : '改过，还没保存'"></span></span>
-                <small v-if="source(s)" :title="link(s)"><span v-if="dirSplit(source(s))" class="bl__dir"><span>{{ dirSplit(source(s))!.head }}</span><span>{{ dirSplit(source(s))!.tail }}</span></span><template v-else>{{ source(s) }}</template></small>
-              </span>
-              <span class="bl__about" :title="presetOf(s) ? about(s) : link(s)"><span v-if="dirSplit(about(s))" class="bl__dir"><span>{{ dirSplit(about(s))!.head }}</span><span>{{ dirSplit(about(s))!.tail }}</span></span><template v-else>{{ about(s) }}</template></span>
-              <span class="bl__meta">
-              <span class="bl__rules"><span class="bl__sr">规则</span><span>{{ held(s) ? ruleCount(statusOf(s)!.summary.rules) : '—' }}</span><small v-if="held(s) && statusOf(s)!.summary.skipped">{{ fmtCount(statusOf(s)!.summary.skipped) }}&nbsp;条没用上</small></span>
-              <span class="bl__when" aria-live="polite">
-                <span class="bl__sr">更新</span>
-                <span v-if="downloading(s)" class="bl__busy"><RefreshCw :size="14" class="spin" aria-hidden="true" />下载中</span>
-                <span v-else-if="unknown(s)" title="读不到">—</span>
-                <span v-else-if="statusOf(s)?.last_error" class="ui-tag ui-tag--warn" :title="statusOf(s)!.last_error!">{{ held(s) ? '没更新上' : '没下载成功' }}</span>
-                <span v-else-if="statusOf(s)?.downloaded_at">{{ ago(statusOf(s)!.downloaded_at!) }}<span class="bl__updated">更新</span></span>
-                <span v-else>{{ blocklists.status === 'loading' ? '…' : '还没下载' }}</span>
-                <small v-if="s.enabled && !downloading(s) && statusOf(s)?.last_error && held(s) && statusOf(s)?.downloaded_at">仍用{{ spaced(ago(statusOf(s)!.downloaded_at!)) }}那份</small>
-              </span>
-              </span>
-              <span class="bl__acts">
-                <label class="ui-switch"><input :checked="s.enabled" type="checkbox" :aria-label="`启用 ${s.name}`" @change="toggle(s, ($event.target as HTMLInputElement).checked)"><i></i></label>
-                <UiMenu :items="rowMenu(s)" :label="`${s.name} 的操作`" anchor=".bl__row" @select="act(s, $event)" />
-              </span>
-            </li>
+            <UiList>
+              <li v-for="s in card.list" :key="s.id" class="bl__row" :class="{ 'is-off': !s.enabled }">
+                <span class="bl__name">
+                  <span class="bl__nm"><b :title="s.name">{{ s.name }}</b><span v-if="changedSubscriptionIds.has(s.id)" class="ui-dot ui-dot--ink bl__changed" role="img" :aria-label="added(s) ? '新加的，还没保存' : '改过，还没保存'" :title="added(s) ? '新加的，还没保存' : '改过，还没保存'"></span></span>
+                  <small v-if="source(s)" :title="link(s)"><span v-if="dirSplit(source(s))" class="bl__dir"><span>{{ dirSplit(source(s))!.head }}</span><span>{{ dirSplit(source(s))!.tail }}</span></span><template v-else>{{ source(s) }}</template></small>
+                </span>
+                <span class="bl__about" :title="presetOf(s) ? about(s) : link(s)"><span v-if="dirSplit(about(s))" class="bl__dir"><span>{{ dirSplit(about(s))!.head }}</span><span>{{ dirSplit(about(s))!.tail }}</span></span><template v-else>{{ about(s) }}</template></span>
+                <span class="bl__meta">
+                <span class="bl__rules"><span class="bl__sr">规则</span><span>{{ held(s) ? ruleCount(statusOf(s)!.summary.rules) : '—' }}</span><small v-if="held(s) && statusOf(s)!.summary.skipped">{{ fmtCount(statusOf(s)!.summary.skipped) }}&nbsp;条没用上</small></span>
+                <span class="bl__when" aria-live="polite">
+                  <span class="bl__sr">更新</span>
+                  <span v-if="downloading(s)" class="bl__busy"><RefreshCw :size="14" class="spin" aria-hidden="true" />下载中</span>
+                  <span v-else-if="unknown(s)" title="读不到">—</span>
+                  <span v-else-if="statusOf(s)?.last_error" class="ui-tag ui-tag--warn" :title="statusOf(s)!.last_error!">{{ held(s) ? '没更新上' : '没下载成功' }}</span>
+                  <span v-else-if="statusOf(s)?.downloaded_at">{{ ago(statusOf(s)!.downloaded_at!) }}<span class="bl__updated">更新</span></span>
+                  <span v-else>{{ blocklists.status === 'loading' ? '…' : '还没下载' }}</span>
+                  <small v-if="s.enabled && !downloading(s) && statusOf(s)?.last_error && held(s) && statusOf(s)?.downloaded_at">仍用{{ spaced(ago(statusOf(s)!.downloaded_at!)) }}那份</small>
+                </span>
+                </span>
+                <span class="bl__acts">
+                  <label class="ui-switch"><input :checked="s.enabled" type="checkbox" :aria-label="`启用 ${s.name}`" @change="toggle(s, ($event.target as HTMLInputElement).checked)"><i></i></label>
+                  <UiMenu :items="rowMenu(s)" :label="`${s.name} 的操作`" anchor=".bl__row" @select="act(s, $event)" />
+                </span>
+              </li>
+            </UiList>
           </ul>
         </div>
         <div v-if="card.failures.length" class="bl__note">

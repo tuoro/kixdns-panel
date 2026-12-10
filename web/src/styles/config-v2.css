@@ -366,6 +366,11 @@ body { background: var(--l-canvas); }
 .rrow.is-off .rrow__name b, .rrow.is-off .rrow__cond { color: var(--l-ink-3); }
 .rrow.is-hit, .rpin.is-hit { background: var(--ok-tint-l); }
 .rrow.is-pass { background: var(--l-canvas); }
+/* 列表在动（UiList）时这几种行不透明：换位、补位时一行盖住另一行，字不叠在一起；悬停、命中、选中这些状态色照旧盖过它
+   While a list moves (UiList) these rows are opaque, so rows passing each other cover rather than mix their text; hover, hit and
+   selected colours still win over it */
+:where(.rrow, .rw__row, .bl__row, .cform__row).ui-list-move { background-color: var(--l-surface); }
+.cform__group :where(.cform__row).ui-list-move { background-color: var(--l-sunk); }
 .rrow.is-lifted { opacity: .4; }
 .rrow.is-fresh { animation: row-fresh calc(var(--m-spin) * 2) var(--ease-spring); }
 @keyframes row-fresh { from { background: var(--ok-tint-l); } }

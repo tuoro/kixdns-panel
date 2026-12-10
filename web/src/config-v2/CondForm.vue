@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ChevronDown, ChevronRight, Plus, Trash2, X } from '@lucide/vue'
 import UiHelp from '../components/ui/UiHelp.vue'
+import UiList from '../components/ui/UiList.vue'
 import { computed, nextTick, ref, useId } from 'vue'
 import UiMenu from '../components/ui/UiMenu.vue'
 import UiSelect from '../components/ui/UiSelect.vue'
@@ -151,37 +152,39 @@ function addGroup(): void {
   <div ref="root" class="cform" :class="{ 'cform--nested': nested, 'cform--phone': phone }">
     <p v-if="!nested && modelValue.items.length > 1" class="cform__match"><span>{{ lead[0] }}</span><UiSelect :model-value="modelValue.match" :options="MATCHES" label="满足全部还是任一条件" size="sm" @update:model-value="setMatch" /><span>{{ lead[1] }}</span></p>
     <p v-if="!modelValue.items.length && (nested || empty)" class="cform__empty">{{ nested ? '这一组还没有条件。' : empty }}</p>
-    <template v-for="(item, i) in modelValue.items" :key="item.id">
-      <div v-if="isGroup(item)" class="cform__group">
-        <div class="cform__ghead"><span>这一组满足</span><UiSelect :model-value="item.match" :options="MATCHES" label="这一组满足全部还是任一条件" size="sm" @update:model-value="patchGroup(i, { match: $event as Match, items: item.items })" /><span>条件</span><button class="ui-icon-btn ui-icon-btn--sm cform__x cform__gx" type="button" aria-label="去掉这一组" title="去掉这一组" @click="remove(i)"><X :size="16" /></button></div>
-        <CondForm nested :model-value="{ match: item.match, items: item.items }" :fields="fields" :order="order" :groups="false" :show-errors="showErrors" @update:model-value="patchGroup(i, $event)" />
-      </div>
-      <div v-else-if="!phone" class="cform__row">
-        <span class="cform__label">{{ def(item).label }}<UiHelp v-if="item.field === 'geosite' || item.field === 'request_geosite'" topic="geosite" /></span>
-        <UiSelect v-if="def(item).ops.length > 1" class="cform__op" :model-value="op(item).value" :options="ops(item)" :label="`${def(item).label}怎么比`" @update:model-value="setOp(i, $event)" />
-        <span v-else class="cform__label cform__op">{{ op(item).label }}</span>
-        <div v-if="def(item).values" class="cform__ctl">
-          <GeositeInput v-if="isGeo(item)" :model-value="item.values" :describedby="problem(item) ? errId(i) : undefined" :label="def(item).label" :placeholder="def(item).placeholder" :valid="valid(item)" :invalid="Boolean(problem(item))" @update:model-value="patch(i, { values: $event })">
-            <p v-if="problem(item)" :id="errId(i)" class="ui-field-error">{{ problem(item) }}</p>
-            <p v-else-if="geoWarn(item)" class="ui-field-warn">{{ geoWarn(item) }}</p>
-            <p v-if="geoNote(item)" class="ui-field-note">{{ geoNote(item) }}</p>
-            <p v-if="geoUnchecked(item)" class="ui-field-note">{{ geoUnchecked(item) }}</p>
-          </GeositeInput>
-          <template v-else>
-            <ChipsInput :model-value="item.values" :describedby="problem(item) ? errId(i) : undefined" :label="def(item).label" :placeholder="def(item).placeholder" :suggestions="SUGGEST[item.field] ?? []" :upper="def(item).upper" :spaces="item.field === 'txt'" :valid="valid(item)" :invalid="Boolean(problem(item))" @update:model-value="setValues(i, $event)" />
-            <p v-if="problem(item)" :id="errId(i)" class="ui-field-error">{{ problem(item) }}</p>
-            <p v-else-if="wildcardConflict(item)" class="ui-field-error">{{ wildcardConflict(item) }}</p>
-            <p v-else-if="wildcardNote(item)" class="ui-field-note">{{ wildcardNote(item) }}</p>
-          </template>
+    <UiList>
+      <template v-for="(item, i) in modelValue.items" :key="item.id">
+        <div v-if="isGroup(item)" class="cform__group">
+          <div class="cform__ghead"><span>这一组满足</span><UiSelect :model-value="item.match" :options="MATCHES" label="这一组满足全部还是任一条件" size="sm" @update:model-value="patchGroup(i, { match: $event as Match, items: item.items })" /><span>条件</span><button class="ui-icon-btn ui-icon-btn--sm cform__x cform__gx" type="button" aria-label="去掉这一组" title="去掉这一组" @click="remove(i)"><X :size="16" /></button></div>
+          <CondForm nested :model-value="{ match: item.match, items: item.items }" :fields="fields" :order="order" :groups="false" :show-errors="showErrors" @update:model-value="patchGroup(i, $event)" />
         </div>
-        <span v-else />
-        <button class="ui-icon-btn ui-icon-btn--sm cform__x" type="button" :aria-label="`去掉「${def(item).label}」`" :title="`去掉「${def(item).label}」`" @click="remove(i)"><X :size="16" /></button>
-      </div>
-      <button v-else class="cform__row cform__prow" :class="{ 'is-bad': Boolean(problem(item)) }" type="button" @click="editing = i">
-        <span><b>{{ def(item).label }}</b><span class="cform__sum"><span v-if="def(item).values && !item.values.length" class="is-empty">还没填值</span><template v-else>{{ opWord(item) }}<template v-if="def(item).values">{{ ' ' }}<span>{{ item.values.join('、') }}</span></template></template></span><span v-if="!problem(item) && geoWarn(item)" class="cform__pwarn">{{ geoWarn(item) }}</span></span>
-        <ChevronRight :size="16" aria-hidden="true" />
-      </button>
-    </template>
+        <div v-else-if="!phone" class="cform__row">
+          <span class="cform__label">{{ def(item).label }}<UiHelp v-if="item.field === 'geosite' || item.field === 'request_geosite'" topic="geosite" /></span>
+          <UiSelect v-if="def(item).ops.length > 1" class="cform__op" :model-value="op(item).value" :options="ops(item)" :label="`${def(item).label}怎么比`" @update:model-value="setOp(i, $event)" />
+          <span v-else class="cform__label cform__op">{{ op(item).label }}</span>
+          <div v-if="def(item).values" class="cform__ctl">
+            <GeositeInput v-if="isGeo(item)" :model-value="item.values" :describedby="problem(item) ? errId(i) : undefined" :label="def(item).label" :placeholder="def(item).placeholder" :valid="valid(item)" :invalid="Boolean(problem(item))" @update:model-value="patch(i, { values: $event })">
+              <p v-if="problem(item)" :id="errId(i)" class="ui-field-error">{{ problem(item) }}</p>
+              <p v-else-if="geoWarn(item)" class="ui-field-warn">{{ geoWarn(item) }}</p>
+              <p v-if="geoNote(item)" class="ui-field-note">{{ geoNote(item) }}</p>
+              <p v-if="geoUnchecked(item)" class="ui-field-note">{{ geoUnchecked(item) }}</p>
+            </GeositeInput>
+            <template v-else>
+              <ChipsInput :model-value="item.values" :describedby="problem(item) ? errId(i) : undefined" :label="def(item).label" :placeholder="def(item).placeholder" :suggestions="SUGGEST[item.field] ?? []" :upper="def(item).upper" :spaces="item.field === 'txt'" :valid="valid(item)" :invalid="Boolean(problem(item))" @update:model-value="setValues(i, $event)" />
+              <p v-if="problem(item)" :id="errId(i)" class="ui-field-error">{{ problem(item) }}</p>
+              <p v-else-if="wildcardConflict(item)" class="ui-field-error">{{ wildcardConflict(item) }}</p>
+              <p v-else-if="wildcardNote(item)" class="ui-field-note">{{ wildcardNote(item) }}</p>
+            </template>
+          </div>
+          <span v-else />
+          <button class="ui-icon-btn ui-icon-btn--sm cform__x" type="button" :aria-label="`去掉「${def(item).label}」`" :title="`去掉「${def(item).label}」`" @click="remove(i)"><X :size="16" /></button>
+        </div>
+        <button v-else class="cform__row cform__prow" :class="{ 'is-bad': Boolean(problem(item)) }" type="button" @click="editing = i">
+          <span><b>{{ def(item).label }}</b><span class="cform__sum"><span v-if="def(item).values && !item.values.length" class="is-empty">还没填值</span><template v-else>{{ opWord(item) }}<template v-if="def(item).values">{{ ' ' }}<span>{{ item.values.join('、') }}</span></template></template></span><span v-if="!problem(item) && geoWarn(item)" class="cform__pwarn">{{ geoWarn(item) }}</span></span>
+          <ChevronRight :size="16" aria-hidden="true" />
+        </button>
+      </template>
+    </UiList>
     <UiMenu :items="nested ? menu.filter((m) => m.value !== GROUP) : menu" label="添加条件" align="start" :trigger-class="phone ? 'cform__padd' : 'ui-btn ui-btn--text ui-btn--sm ui-btn--inline cform__add'" @select="add"><Plus :size="14" aria-hidden="true" />添加条件<ChevronDown v-if="!phone" :size="14" aria-hidden="true" /></UiMenu>
   </div>
   <PhoneSheet v-if="phone && editingCond" :title="def(editingCond).label" @close="editing = null">

@@ -4,6 +4,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useToast } from '../composables/useToast'
 import { vLineDots } from '../line-dots'
 import NameText from '../config-v2/NameText.vue'
+import UiList from './ui/UiList.vue'
 import { toastRuns } from '../utils'
 import { KERNEL_UPDATE, KERNEL_UPDATE_LABEL, saysPanelBlock } from '../kernel-problems'
 
@@ -73,21 +74,23 @@ watch([topModal, () => toast.messages.value.length], remeasure)
 <template>
   <Teleport :to="topModal ?? 'body'" :disabled="!topModal">
   <div class="toast-stack" aria-live="polite" :style="lift ? { bottom: `calc(${lift}px + var(--s-4))` } : undefined">
-    <div v-for="item in items" :key="item.id" class="toast" :class="`toast--${item.kind}`">
-      <CircleCheck v-if="item.kind === 'success'" :size="18" />
-      <CircleAlert v-else-if="item.kind === 'error'" :size="18" />
-      <Info v-else :size="18" />
-      <span v-line-dots><template v-for="(run, j) in toastRuns(item.text)" :key="j"><template v-if="run.name"><NameText :name="run.name.name" quoted :suffix="run.name.suffix" /><span v-if="run.breakAfter" class="brk" aria-hidden="true"></span></template><template v-else-if="run.parts"><span :class="{ 'glue-block': !run.lead }"><template v-for="(part, k) in run.parts" :key="k"><span v-if="k" class="brk" aria-hidden="true"></span><span class="nowrap">{{ part.text }}</span></template></span><span v-if="run.breakAfter" class="brk" aria-hidden="true"></span></template><template v-else-if="run.glue"><span :class="run.long ? 'glue-block' : 'nowrap'">{{ run.text }}</span><span v-if="run.breakAfter" class="brk" aria-hidden="true"></span></template><template v-else>{{ run.text }}<span v-if="run.breakAfter" class="brk" aria-hidden="true"></span></template></template><code v-if="item.command.length" class="toast-cmd"><template v-for="(word, index) in item.command" :key="index">{{ index ? ' ' : '' }}<span class="toast-cmd__word">{{ word }}</span></template></code></span>
-      <!-- 可撤销的那条右侧是撤销而不是叉：真正的撤销窗口就是它显示的这段时间，
-           摆一个叉等于把唯一有用的动作藏起来。 -->
-      <button v-if="item.undo" class="toast-undo" type="button" @click="toast.runUndo(item.id)">撤销</button>
-      <!-- 说内核不认面板配置块的那条（保存、恢复版本、系统写入都会这样说）：右侧直接去更新内核，叉照旧在 / The one saying the kernel does not
-           take the panel's block (a save, a restore and the system's writes all say it): a way to update the kernel sits on its right, the cross stays -->
-      <RouterLink v-if="saysPanelBlock(item.message)" class="toast-undo" :to="KERNEL_UPDATE" @click="toast.dismiss(item.id)">{{ KERNEL_UPDATE_LABEL }}</RouterLink>
-      <button v-if="!item.undo" class="icon-button icon-button--small toast-close" type="button" title="关闭" aria-label="关闭提示" @click="toast.dismiss(item.id)">
-        <X :size="16" />
-      </button>
-    </div>
+    <UiList>
+      <div v-for="item in items" :key="item.id" class="toast" :class="`toast--${item.kind}`">
+        <CircleCheck v-if="item.kind === 'success'" :size="18" />
+        <CircleAlert v-else-if="item.kind === 'error'" :size="18" />
+        <Info v-else :size="18" />
+        <span v-line-dots><template v-for="(run, j) in toastRuns(item.text)" :key="j"><template v-if="run.name"><NameText :name="run.name.name" quoted :suffix="run.name.suffix" /><span v-if="run.breakAfter" class="brk" aria-hidden="true"></span></template><template v-else-if="run.parts"><span :class="{ 'glue-block': !run.lead }"><template v-for="(part, k) in run.parts" :key="k"><span v-if="k" class="brk" aria-hidden="true"></span><span class="nowrap">{{ part.text }}</span></template></span><span v-if="run.breakAfter" class="brk" aria-hidden="true"></span></template><template v-else-if="run.glue"><span :class="run.long ? 'glue-block' : 'nowrap'">{{ run.text }}</span><span v-if="run.breakAfter" class="brk" aria-hidden="true"></span></template><template v-else>{{ run.text }}<span v-if="run.breakAfter" class="brk" aria-hidden="true"></span></template></template><code v-if="item.command.length" class="toast-cmd"><template v-for="(word, index) in item.command" :key="index">{{ index ? ' ' : '' }}<span class="toast-cmd__word">{{ word }}</span></template></code></span>
+        <!-- 可撤销的那条右侧是撤销而不是叉：真正的撤销窗口就是它显示的这段时间，
+             摆一个叉等于把唯一有用的动作藏起来。 -->
+        <button v-if="item.undo" class="toast-undo" type="button" @click="toast.runUndo(item.id)">撤销</button>
+        <!-- 说内核不认面板配置块的那条（保存、恢复版本、系统写入都会这样说）：右侧直接去更新内核，叉照旧在 / The one saying the kernel does not
+             take the panel's block (a save, a restore and the system's writes all say it): a way to update the kernel sits on its right, the cross stays -->
+        <RouterLink v-if="saysPanelBlock(item.message)" class="toast-undo" :to="KERNEL_UPDATE" @click="toast.dismiss(item.id)">{{ KERNEL_UPDATE_LABEL }}</RouterLink>
+        <button v-if="!item.undo" class="icon-button icon-button--small toast-close" type="button" title="关闭" aria-label="关闭提示" @click="toast.dismiss(item.id)">
+          <X :size="16" />
+        </button>
+      </div>
+    </UiList>
   </div>
   </Teleport>
 </template>

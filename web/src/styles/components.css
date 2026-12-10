@@ -298,6 +298,20 @@ a.ui-btn { text-decoration: none; }
 .ui-num-enter-from { transform: translateY(calc(var(--roll, 1) * .5em)); }
 .ui-num-leave-to { transform: translateY(calc(var(--roll, 1) * -.5em)); }
 
+/* ---------- 列表：增删和换位（UiList） ----------
+   换了位置的滑过去。竖排列表的增删由 UiList 自己撑开、收起那一行；下面几条管栅格和横排折行的列表（UiList pin）：新加的从上面
+   4 像素淡进来，删掉的先在原处淡出，补位的等它淡完（--ui-list-wait）再滑过去。
+   这几个类只在动的那一刻挂在列表项上，要盖过列表项平时自己的过渡（比如规则行悬停换底色），所以过渡写成 !important。
+   Lists (UiList): moved items slide. A vertical list's additions and removals open and close their row in UiList itself; the
+   rules below serve grids and wrapping rows (UiList pin): a new item fades in from 4px above, a removed one first fades where it
+   was, and the rest slide over once it has gone (--ui-list-wait). These classes sit on an item only while it moves and must beat
+   the item's own transition (a rule row's hover colour, say), hence !important on the transitions. */
+.ui-list-move, .ui-list-enter-active { transition: transform var(--m-base) var(--ease-spring), opacity var(--m-base) var(--ease-spring) !important; }
+.ui-list-move { transition-delay: var(--ui-list-wait, 0s) !important; }
+.ui-list-leave-active { pointer-events: none; transition: opacity var(--m-quick) var(--ease-spring) !important; }
+.ui-list-enter-from { opacity: 0; transform: translateY(calc(var(--move-1) * -1)); }
+.ui-list-leave-to { opacity: 0; }
+
 /* ---------- 新数据提示条：吸在列表顶端，点了才放进来 ---------- */
 .ui-banner { position: sticky; top: 0; left: 0; z-index: 1; width: 100%; min-height: var(--h-md); display: flex; align-items: center; justify-content: center; gap: var(--s-1); padding: 0 var(--s-3); border: 0; border-bottom: 1px solid var(--l-hair); background: var(--l-surface); color: var(--l-ink); font-family: var(--f-body); font-size: var(--t-1); font-weight: var(--w-bold); cursor: pointer; animation: ui-drop var(--m-base) var(--ease-spring); }
 .ui-banner:disabled { cursor: progress; }
@@ -763,6 +777,7 @@ a.ui-btn { text-decoration: none; }
   .ui-btn:active:not(:disabled) { transform: none; }
   .ui-btn__chev { transition: none; }
   .ui-num__char { transition: none; }
+  .ui-list-move, .ui-list-enter-active, .ui-list-leave-active { transition: none !important; }
   .ui-banner, .ui-shake { animation: none; }
   .ui-rise, .ui-fade, .ui-savebar--enter, .ui-menu--pop:popover-open { animation: ui-fade var(--m-quick) var(--ease-spring); }
   .ui-expand::details-content { transition: none; }
