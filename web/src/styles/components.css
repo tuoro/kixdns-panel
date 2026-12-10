@@ -533,7 +533,41 @@ a.ui-btn { text-decoration: none; }
 .ui-savebar--err .ui-savebar__verdict { color: var(--err-l); font-weight: var(--w-bold); }
 .ui-savebar--enter { animation: ui-savebar-in var(--m-base) var(--ease-spring); }
 @keyframes ui-savebar-in { from { opacity: 0; transform: translateY(var(--move-2)); } }
-@keyframes ui-sheet-in { from { opacity: 0; transform: translateY(var(--move-2)); } }
+
+/* ---------- 弹层：打开和关上 ----------
+   对话框、抽屉、底边面板、帮助抽屉、菜单走同一套：打开时从起始样子过渡进来（@starting-style），关上时原路回去，比打开快一档；遮罩一起
+   淡入淡出。关上以后元素要在顶层留到过渡走完，display 和 overlay 用 allow-discrete 跟着过渡；还不支持 overlay 的浏览器关上时直接消失。
+   起始样子是 --layer-from：面板默认淡入并上移 8 像素，侧边抽屉从右边 24 像素滑进来，桌面上的菜单只淡入。v-if 挂上的弹层由 UiLeave
+   先照常关上、等过渡走完再移走。
+   Layers, opening and closing: dialogs, drawers, bottom sheets, the help drawer and menus share one scheme. Opening transitions in
+   from a starting look (@starting-style) and closing goes back the same way, one step faster; the backdrop fades with them. A closed
+   layer must stay in the top layer until the transition ends, so display and overlay follow it with allow-discrete; browsers without
+   overlay drop it at once. The starting look is --layer-from: panels fade in rising 8px by default, side drawers slide in 24px from the
+   right, desktop menus only fade. A layer mounted with v-if is closed by UiLeave first and removed once the transition has run. */
+:is(.confirm, .pdialog, .pdrawer, .psheet, .help), :is(.confirm, .pdialog, .pdrawer, .psheet, .help, .ui-menu--pop, .ui-help__pop)::backdrop {
+  transition: opacity var(--m-quick) var(--ease-spring), display var(--m-quick) allow-discrete, overlay var(--m-quick) allow-discrete;
+}
+:is(.confirm__dialog, .pdialog__panel, .pdrawer__panel, .psheet__panel, .help__panel) {
+  --layer-from: translateY(var(--move-2));
+  transition: opacity var(--m-quick) var(--ease-spring), transform var(--m-quick) var(--ease-spring);
+}
+:is(.ui-menu--pop, .ui-help__pop) {
+  --layer-from: none;
+  transition: opacity var(--m-quick) var(--ease-spring), transform var(--m-quick) var(--ease-spring), display var(--m-quick) allow-discrete, overlay var(--m-quick) allow-discrete;
+}
+:is(.confirm, .pdialog, .pdrawer, .psheet, .help)[open], :is(.confirm, .pdialog, .pdrawer, .psheet, .help)[open]::backdrop,
+:is(.confirm, .pdialog, .pdrawer, .psheet, .help)[open] :is(.confirm__dialog, .pdialog__panel, .pdrawer__panel, .psheet__panel, .help__panel),
+:is(.ui-menu--pop, .ui-help__pop):popover-open, :is(.ui-menu--pop, .ui-help__pop):popover-open::backdrop { transition-duration: var(--m-base); }
+:is(.confirm, .pdialog, .pdrawer, .psheet, .help):not([open])::backdrop, :is(.ui-menu--pop, .ui-help__pop):not(:popover-open)::backdrop { opacity: 0; }
+/* 正在关的不再接点按 / A closing layer takes no more presses */
+:is(.confirm, .pdialog, .pdrawer, .psheet, .help):not([open]), :is(.ui-menu--pop, .ui-help__pop):not(:popover-open) { pointer-events: none; }
+:is(.confirm, .pdialog, .pdrawer, .psheet, .help):not([open]) :is(.confirm__dialog, .pdialog__panel, .pdrawer__panel, .psheet__panel, .help__panel),
+:is(.ui-menu--pop, .ui-help__pop):not(:popover-open) { opacity: 0; transform: var(--layer-from); }
+@starting-style {
+  :is(.confirm, .pdialog, .pdrawer, .psheet, .help)[open]::backdrop, :is(.ui-menu--pop, .ui-help__pop):popover-open::backdrop { opacity: 0; }
+  :is(.confirm, .pdialog, .pdrawer, .psheet, .help)[open] :is(.confirm__dialog, .pdialog__panel, .pdrawer__panel, .psheet__panel, .help__panel),
+  :is(.ui-menu--pop, .ui-help__pop):popover-open { opacity: 0; transform: var(--layer-from); }
+}
 
 /* ---------- 指向出错对象的链接：点了跳过去 ---------- */
 .ui-objlink { padding: 0; border: 0; background: none; color: var(--l-ink); font-size: inherit; white-space: nowrap; text-decoration: underline; text-decoration-color: var(--l-line-strong); text-underline-offset: 3px; cursor: pointer; }
@@ -573,7 +607,6 @@ a.ui-btn { text-decoration: none; }
 .ui-menu-host { position: relative; display: inline-flex; }
 .ui-menu--pop { position: fixed; inset: auto; top: var(--menu-y, 0); left: var(--menu-x, 0); margin: 0; overflow: visible; }
 .ui-menu--pop:not(:popover-open) { display: none; }
-.ui-menu--pop:popover-open { animation: ui-fade var(--m-quick) var(--ease-spring); }
 .ui-menu--pop:focus { outline: 0; }
 
 /* ---------- 起点选择：选之前是一列单选行，选之后收成一行 ---------- */
@@ -735,7 +768,7 @@ a.ui-btn { text-decoration: none; }
   /* 标题、图标和分隔线都从 16 开始，和页面的边距同一条竖线（审计第二轮 D10） / Title, icons and divider all start at 16, the page's gutter (audit round 2, D10) */
   .ui-menu--pop { top: auto; right: 0; bottom: 0; left: 0; width: 100%; padding: var(--s-2) var(--s-1) calc(var(--s-2) + env(safe-area-inset-bottom)); border-width: 1px 0 0; border-radius: var(--r-3) var(--r-3) 0 0; }
   .ui-menu--pop .ui-menu__sep { margin-inline: var(--s-3); }
-  .ui-menu--pop:popover-open { animation: ui-sheet-in var(--m-base) var(--ease-spring); }
+  .ui-menu--pop { --layer-from: translateY(var(--move-2)); }
   .ui-menu--pop::backdrop { background: var(--scrim); }
   /* 弹层的遮罩不接点按（点下去会落到下面的开关上）：从弹层往上铺一屏透明的接住，点在它上面就是点在弹层上。跟着弹层定位，滑入动画的
      transform 也不会把它缩成弹层那么大
@@ -764,7 +797,7 @@ a.ui-btn { text-decoration: none; }
   .ui-btn__chev { transition: none; }
   .ui-num__char { transition: none; }
   .ui-banner, .ui-shake { animation: none; }
-  .ui-rise, .ui-fade, .ui-savebar--enter, .ui-menu--pop:popover-open { animation: ui-fade var(--m-quick) var(--ease-spring); }
+  .ui-rise, .ui-fade, .ui-savebar--enter { animation: ui-fade var(--m-quick) var(--ease-spring); }
   .ui-expand::details-content { transition: none; }
   .ui-check path { animation: none; stroke-dashoffset: 0; }
   .ui-spin { animation-duration: calc(var(--m-spin) * 3); }
@@ -969,7 +1002,6 @@ button.ui-link { position: relative; min-height: 0; padding: 0; border: 0; backg
 /* 顶层里的弹层：位置由脚本按按钮算好写进 --help-x / --help-y / In the top layer: the script writes the position from the button into --help-x / --help-y */
 .ui-help__pop { position: fixed; inset: auto; top: var(--help-y, 0); left: var(--help-x, 0); width: min(22rem, calc(100vw - var(--s-4) * 2)); margin: 0; padding: var(--s-3) var(--s-4) var(--s-2); overflow: visible; border: 1px solid var(--l-hair); border-radius: var(--r-3); background: var(--l-surface); box-shadow: var(--shadow-pop); color: var(--l-ink); font-family: var(--f-body); font-size: var(--t-2); font-weight: var(--w-normal); line-height: var(--lh-base); letter-spacing: normal; text-align: left; text-transform: none; white-space: normal; outline: 0; }
 .ui-help__pop:not(:popover-open) { display: none; }
-.ui-help__pop:popover-open { animation: ui-fade var(--m-quick) var(--ease-spring); }
 .ui-help__title { display: block; margin-bottom: var(--s-1); font-size: var(--t-3); font-weight: var(--w-medium); }
 .ui-help__pop p { margin: 0 0 var(--s-2); color: var(--l-ink-2); }
 .ui-help__more { margin: 0 calc(var(--s-2) * -1); padding: var(--s-1) var(--s-2); border: 0; border-radius: var(--r-1); background: none; color: var(--accent); font: inherit; font-weight: var(--w-medium); cursor: pointer; }
@@ -977,7 +1009,7 @@ button.ui-link { position: relative; min-height: 0; padding: 0; border: 0; backg
 /* 手机：和菜单一样从底部升起，后面压暗 / Phones: rises from the bottom like the menus, with the page dimmed behind */
 @media (max-width: 640px) {
   .ui-help__pop { top: auto; right: 0; bottom: 0; left: 0; width: 100%; padding: var(--s-4) var(--s-4) calc(var(--s-3) + env(safe-area-inset-bottom)); border-width: 1px 0 0; border-radius: var(--r-3) var(--r-3) 0 0; }
-  .ui-help__pop:popover-open { animation: ui-sheet-in var(--m-base) var(--ease-spring); }
+  .ui-help__pop { --layer-from: translateY(var(--move-2)); }
   .ui-help__pop::backdrop { background: var(--scrim); }
 }
 

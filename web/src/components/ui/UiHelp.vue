@@ -5,6 +5,7 @@ import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { useHelp } from '../../composables/useHelp'
 import { helpTopic } from '../../help/topics'
+import UiLeave from './UiLeave.vue'
 
 // 概念旁边的「?」：点开一个小弹层，三四句说清楚这是什么、什么时候用、内核实际怎么做；底部一行直通帮助抽屉。
 // 弹层和 UiMenu 一样放进顶层（不会被右栏的滚动区裁掉，也能盖在抽屉上），按按钮的位置摆，出不了屏；手机上从底部升起，带遮罩。
@@ -81,10 +82,12 @@ onBeforeUnmount(() => hide(false))
 <template>
   <span v-if="topic" class="ui-help">
     <button ref="button" class="ui-help__btn" type="button" :aria-label="`什么是${topic.title}`" aria-haspopup="dialog" :aria-expanded="open" @click.stop.prevent="toggle"><CircleHelp :size="14" aria-hidden="true" /></button>
-    <div v-if="open" ref="pop" popover="manual" class="ui-help__pop" role="dialog" :aria-label="topic.title" tabindex="-1">
-      <strong class="ui-help__title">{{ topic.title }}</strong>
-      <p v-for="(line, i) in topic.body" :key="i"><template v-for="(run, j) in helpRuns(line)" :key="j"><span v-if="run.glue" class="nowrap">{{ run.text }}</span><template v-else>{{ run.text }}</template></template></p>
-      <button class="ui-help__more" type="button" @click="more">全部说明和快捷键</button>
-    </div>
+    <UiLeave>
+      <div v-if="open" ref="pop" popover="manual" class="ui-help__pop" role="dialog" :aria-label="topic.title" tabindex="-1">
+        <strong class="ui-help__title">{{ topic.title }}</strong>
+        <p v-for="(line, i) in topic.body" :key="i"><template v-for="(run, j) in helpRuns(line)" :key="j"><span v-if="run.glue" class="nowrap">{{ run.text }}</span><template v-else>{{ run.text }}</template></template></p>
+        <button class="ui-help__more" type="button" @click="more">全部说明和快捷键</button>
+      </div>
+    </UiLeave>
   </span>
 </template>

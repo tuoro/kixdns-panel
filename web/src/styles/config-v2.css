@@ -831,7 +831,7 @@ a.rrow__hits { text-decoration: underline; text-decoration-color: var(--l-edge-h
 .psheet { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: transparent; }
 .psheet::backdrop { background: var(--scrim); }
 .psheet__panel:focus { outline: 0; }
-.psheet__panel { position: absolute; right: 0; bottom: 0; left: 0; max-height: 88%; display: flex; flex-direction: column; border-radius: var(--r-3) var(--r-3) 0 0; background: var(--l-surface); box-shadow: var(--shadow-float); animation: ui-sheet-in var(--m-base) var(--ease-spring); }
+.psheet__panel { position: absolute; right: 0; bottom: 0; left: 0; max-height: 88%; display: flex; flex-direction: column; border-radius: var(--r-3) var(--r-3) 0 0; background: var(--l-surface); box-shadow: var(--shadow-float); }
 .psheet__head h2 { margin: 0; }
 .psheet__done { margin-left: auto; }
 .psheet .ui-pick { margin-block: calc(var(--s-2) * -1) 0; }
@@ -1254,9 +1254,8 @@ a.rrow__hits { text-decoration: underline; text-decoration-color: var(--l-edge-h
 .pdrawer, .pdialog { max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: transparent; }
 .pdrawer { position: fixed; inset: 0; width: 100%; height: 100%; overflow: hidden; }
 .pdrawer::backdrop, .pdialog::backdrop { background: var(--scrim); }
-.pdrawer__panel { top: 0; animation: drawer-in var(--m-base) var(--ease-spring); }
+.pdrawer__panel { top: 0; --layer-from: translateX(var(--s-6)); }
 .pdrawer--wide .pdrawer__panel { width: min(48rem, 100%); }
-@keyframes drawer-in { from { transform: translateX(var(--s-6)); opacity: 0; } }
 .pdrawer__head, .pdialog__head { padding: var(--s-4) var(--s-5); border-bottom: 1px solid var(--l-hair); }
 .pdrawer__head h2, .pdialog__head h2 { flex: 1; min-width: 0; margin: 0; color: var(--l-ink); font-family: var(--f-display); font-size: var(--t-4); font-weight: var(--w-bold); line-height: var(--lh-tight); }
 .pdrawer__titles { flex: 1; min-width: 0; }
@@ -1268,7 +1267,7 @@ a.rrow__hits { text-decoration: underline; text-decoration-color: var(--l-edge-h
 .pdrawer__json { flex: 1 1 auto; margin: 0; padding: var(--s-4) var(--s-5); overflow: auto; background: var(--l-canvas); color: var(--l-ink); font-family: var(--f-mono); font-size: var(--t-1); line-height: var(--lh-base); }
 .pdialog { position: fixed; inset: 0; width: 100%; height: 100%; display: none; place-items: center; }
 .pdialog[open] { display: grid; }
-.pdialog__panel { width: min(32rem, calc(100% - var(--s-6))); max-height: calc(100% - var(--s-7)); display: flex; flex-direction: column; overflow: hidden; border-radius: var(--r-3); background: var(--l-surface); box-shadow: var(--shadow-float); animation: ui-rise var(--m-base) var(--ease-spring); }
+.pdialog__panel { width: min(32rem, calc(100% - var(--s-6))); max-height: calc(100% - var(--s-7)); display: flex; flex-direction: column; overflow: hidden; border-radius: var(--r-3); background: var(--l-surface); box-shadow: var(--shadow-float); }
 .pdialog__body { display: grid; gap: var(--s-4); padding: var(--s-5); overflow-y: auto; }
 .pfield { display: grid; gap: var(--s-2); }
 .pfield > span:first-child { color: var(--l-ink); font-size: var(--t-3); font-weight: var(--w-medium); }
@@ -1280,9 +1279,6 @@ a.rrow__hits { text-decoration: underline; text-decoration-color: var(--l-edge-h
   .pfield__row > .pfield__grow { flex: 1 1 100%; }
   .pdrawer__foot .ui-btn--primary, .pdrawer__foot .ui-btn--secondary { flex: 1 1 0; }
   .pdrawer__head { padding: var(--s-3) var(--s-4); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .pdrawer__panel, .pdialog__panel { animation: none; }
 }
 @media (max-width: 640px) {
   /* 手机上所有弹出层都是从底边升起的面板：顶上一条抓手，上面两角圆 / On a phone every overlay is a panel rising from the bottom edge: a grabber on top, the top corners rounded */
@@ -1310,7 +1306,7 @@ a.rrow__hits { text-decoration: underline; text-decoration-color: var(--l-edge-h
   .pdrawer__foot > .pdrawer__uses, .pdrawer__delete.is-locked { display: none; }
   .pdialog__foot { padding-inline: var(--s-4); }
   /* 手机弹层：顶边让出顶栏，高度跟内容走，标题和内容左右 16 / Phone sheets: the top clears the header, the height follows the content, title and body inset 16 */
-  .pdrawer__panel { border-radius: var(--r-3) var(--r-3) 0 0; animation: ui-sheet-in var(--m-base) var(--ease-spring); top: auto; bottom: 0; max-height: calc(100% - var(--s-8)); }
+  .pdrawer__panel { border-radius: var(--r-3) var(--r-3) 0 0; --layer-from: translateY(var(--move-2)); top: auto; bottom: 0; max-height: calc(100% - var(--s-8)); }
   .pdrawer__foot .ui-btn--secondary, .pdrawer__foot .ui-btn--primary { min-width: 6rem; }
 }
 .pdialog__foot:has(> .ui-btn:only-child) { padding-block: var(--s-3); }
@@ -1814,7 +1810,7 @@ a.rrow__hits { text-decoration: underline; text-decoration-color: var(--l-edge-h
 .hist__empty { margin: 0; padding: var(--s-6) var(--s-5); color: var(--l-ink-3); font-size: var(--t-2); text-align: center; }
 .diffd__panel { width: min(46rem, calc(100% - var(--s-6))); }
 @media (max-width: 640px) {
-  .pdialog__panel { width: 100%; max-height: 88%; border-radius: var(--r-3) var(--r-3) 0 0; animation: ui-sheet-in var(--m-base) var(--ease-spring); }
+  .pdialog__panel { width: 100%; max-height: 88%; border-radius: var(--r-3) var(--r-3) 0 0; }
 }
 .diffd__body { gap: var(--s-4); }
 /* 对比的内容是打开以后才读到的：桌面上居中的话，标题会随着内容到来往上跳 100 多；顶端对齐，只往下长（手机是底部抽屉，往上长本来就自然）
@@ -1903,7 +1899,7 @@ a.rrow__hits { text-decoration: underline; text-decoration-color: var(--l-edge-h
 .imp__notes li svg { margin-top: 3px; color: var(--l-ink-3); }
 .imp__notes li.is-warn svg { color: var(--warn-l); }
 @media (max-width: 640px) {
-  .imp { width: 100%; max-height: 88%; border-radius: var(--r-3) var(--r-3) 0 0; animation: ui-sheet-in var(--m-base) var(--ease-spring); }
+  .imp { width: 100%; max-height: 88%; border-radius: var(--r-3) var(--r-3) 0 0; }
 }
 @media (max-width: 640px) {
   .imp__notes { max-height: none; }

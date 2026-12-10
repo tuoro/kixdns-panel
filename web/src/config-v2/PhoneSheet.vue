@@ -19,9 +19,9 @@ onMounted(() => {
 </script>
 
 <template>
-  <!-- 所有手机弹层同一种头尾：抓手、左边标题、右边关闭；动作都在底栏，删除在左、完成在右
-       Every phone sheet shares one head and foot: grabber, title left, close right; every action sits in the footer, delete left and 完成 right -->
   <dialog ref="dialog" class="psheet" :aria-label="title" @cancel.prevent="emit('close')" @click.self="emit('close')">
+    <!-- 所有手机弹层同一种头尾：抓手、左边标题、右边关闭；动作都在底栏，删除在左、完成在右
+         Every phone sheet shares one head and foot: grabber, title left, close right; every action sits in the footer, delete left and 完成 right -->
     <div ref="panel" class="psheet__panel" tabindex="-1">
       <span class="psheet__grab" aria-hidden="true"></span>
       <header class="psheet__head"><h2>{{ title }}</h2><button class="ui-icon-btn psheet__close" type="button" aria-label="关闭" title="关闭" @click="emit('close')"><X :size="16" /></button></header>
