@@ -375,6 +375,12 @@ body { background: var(--l-canvas); }
 /* 刚改过、刚加上的一行（一张卡）闪一下淡绿底，见 config-v2/reveal.ts / A row (or card) just changed or added flashes pale green, see config-v2/reveal.ts */
 :where(.rrow, .rw__row, .gcard).is-fresh { animation: row-fresh calc(var(--m-spin) * 2) var(--ease-spring); }
 @keyframes row-fresh { from { background: var(--ok-tint-l); } }
+/* 只变颜色、不挪位置：开了「减少动态效果」也照常闪，桌面上它就是唯一的回应（把动画缩到 0.01 ms 的那条全局规则在 styles.css）
+   Colour only, nothing moves: it still flashes under reduced motion, as on desktop it is the only answer (the global rule cutting
+   animations to 0.01 ms is in styles.css) */
+@media (prefers-reduced-motion: reduce) {
+  :where(.rrow, .rw__row, .gcard).is-fresh { animation-duration: calc(var(--m-spin) * 2) !important; }
+}
 .rrow__grip { position: absolute; inset: 0; display: none; place-items: center; padding: 0; border: 0; border-radius: var(--r-1); background: var(--l-surface); color: var(--l-ink-2); cursor: grab; touch-action: none; }
 @media (hover: hover) {
   .rrow:hover .rrow__grip { display: grid; }

@@ -100,6 +100,19 @@ test('新配置页：上游组、域名映射、基础设置三页 @responsive',
   await expect(page.getByLabel('默认上游', { exact: true })).toHaveCount(0)
 })
 
+// 开了「减少动态效果」：刚加上、刚改过的那一行照样闪（只变颜色），桌面上不再弹提示，它就是唯一的回应
+// With reduced motion on, a row just added or changed still flashes (colour only): desktop shows no toast, so it is the only answer
+test('减少动态效果时，刚加上的那一行照样闪一下 @responsive', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/config?v2=1&section=mapping')
+  await page.getByLabel('要映射的域名').fill('nas.home.arpa')
+  await page.getByLabel('回答的 IP 或域名').fill('192.168.1.10')
+  await page.getByRole('button', { name: '添加', exact: true }).click()
+  const row = page.locator('.rw__row', { hasText: 'nas.home.arpa' })
+  await expect(row).toHaveClass(/is-fresh/)
+  expect(await row.evaluate((el) => getComputedStyle(el).animationDuration)).toBe('1.6s')
+})
+
 test('新配置页：历史版本能打开、比较和看到当前版本', async ({ page }) => {
   await page.goto('/config?v2=1')
   await expect(page.locator('main h1')).toBeVisible()
