@@ -119,8 +119,6 @@ test('监听地址不写死默认端口：占位写「内核默认」，说明�
     await expect(box).toHaveAttribute('placeholder', '内核默认')
   }
   await expect(page.locator('.ui-setrow', { hasText: 'UDP 监听地址' })).toContainText('内核版本不同默认也不同')
-  // 写 [::] 时公网地址也一起听：说明里指到「只回答本地网络的查询」 / [::] listens on public addresses too: the note points at 只回答本地网络的查询
-  await expect(page.locator('.ui-setrow', { hasText: 'UDP 监听地址' })).toContainText('所有 IPv6 地址（包括公网地址）都会提供服务')
 })
 
 // 只回答本地网络的查询：内核报这项能力才列出来，默认关；打开保存后草稿和写进内核的配置里都是 true。关掉就是不写这一项——写着的 false 老内核也不收
@@ -135,7 +133,7 @@ test('只回答本地网络的查询：有这项能力才列出来、默认关�
   await expect(toggle).toBeVisible()
   await expect(toggle).not.toBeChecked()
   await expect(row).toContainText('公网来的查询一律不回应')
-  await expect(row).toContainText('改了不用重启')
+  await expect(row).toContainText('VPS')
   await row.click()
   await expect(toggle).toBeChecked()
   await expect.poll(() => draftSetting(page, 'local_clients_only')).toBe(true)

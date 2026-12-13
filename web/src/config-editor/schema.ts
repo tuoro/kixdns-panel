@@ -67,8 +67,7 @@ export interface MatcherDefinition extends SelectOption {
 
 // 内核里 u32 的设置最大多少 / The most a u32 setting in the kernel may be
 const U32_MAX = 4_294_967_295
-const BIND_NOTE = '不写就用内核的默认端口，内核版本不同默认也不同；要固定在哪个端口就写上' +
-  '；写 [::] 时机器上所有 IPv6 地址（包括公网地址）都会提供服务，不想被公网访问就打开「只回答本地网络的查询」'
+const BIND_NOTE = '不写就用内核的默认端口，内核版本不同默认也不同；要固定在哪个端口就写上'
 const BOOTSTRAP_NOTE = '上游写成域名（如 tls://dns.google）时，先问这里的 DNS 要它的 IP。写 IP，端口默认 53，多个用逗号隔开，同时问、用先答的。' +
   '不写就交给系统解析：路由器上 KixDNS 接管了 53 端口时，系统解析会绕回 KixDNS 自己，写成域名的上游就连不上，这时一定要写'
 
@@ -91,9 +90,7 @@ export const SETTING_SECTIONS: SettingSection[] = [
       {
         key: 'local_clients_only', label: '只回答本地网络的查询', type: 'boolean', default: false,
         requiresCapability: CONFIG_LOCAL_CLIENTS_ONLY_V1,
-        title: '打开后只回答本机、局域网和私有地址段来的查询，公网来的查询一律不回应，免得被公网拿去当开放解析器。'
-          + '监听写了 [::] 或公网地址时建议打开；在 VPS 上对外提供 DNS、DoH，要回答公网客户端时不要打开。'
-          + '公网上的扫描还是看得到端口开着（TCP 连上就被关掉），要让端口本身都看不见得靠防火墙。改了不用重启',
+        title: '公网来的查询一律不回应，免得被当成开放解析器；在 VPS 上对外提供服务时不要开。',
       },
       { key: 'bind_doh', label: 'DoH 监听地址', type: 'text', placeholder: '留空禁用 DoH' },
       { key: 'doh_path', label: 'DoH 查询路径', type: 'text', default: '/dns-query' },

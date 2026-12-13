@@ -107,8 +107,7 @@ describe('设置照内核的能力读', () => {
     const toggle = field([CONFIG_LOCAL_CLIENTS_ONLY_V1], 'local_clients_only')
     expect([toggle?.label, toggle?.type, toggle?.default]).toEqual(['只回答本地网络的查询', 'boolean', false])
     expect(toggle?.title).toContain('公网来的查询一律不回应')
-    expect(toggle?.title).toContain('[::]')
-    expect(toggle?.title).toContain('改了不用重启')
+    expect(toggle?.title).toContain('VPS')
     expect(field([], 'local_clients_only')).toBeUndefined()
     expect(field([], 'local_clients_only', { local_clients_only: true })?.label).toBe('只回答本地网络的查询')
     // 两个监听地址之后、DoH 之前 / After the two listen addresses, before DoH
