@@ -2704,6 +2704,18 @@ test('重连后的重读还在路上时保存落地，刚存的规则不会被�
   await page.evaluate(() => localStorage.removeItem('kixdns:demo-read-slow'))
 })
 
+// 老内核把要内核能力的设置当成不读的键：原因不是拼错了，是这个内核太老，旁边给去更新的按钮（#394 的那个开关）
+// An old kernel counts a setting that needs a kernel capability as a key it does not read: the key is not misspelt, the kernel is too old, and the
+// update button sits beside it (the switch #394 adds)
+test('老内核把要能力的设置当成不读的键：说这个内核不认它，旁边给去更新内核', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('kixdns:demo-old-kernel-setting', 'true'))
+  await page.goto('/config?section=settings')
+  const bar = page.locator('.cfg__kernel')
+  await expect(bar).toContainText(/设置\s*只回答本地网络的查询：这个内核不认它，在设置里关掉它，或者换用支持它的内核/)
+  await expect(bar).not.toContainText('拼错了')
+  await expect(bar.getByRole('link', { name: '去更新内核' })).toBeVisible()
+})
+
 // 内核不认面板的配置块、保存被拒：更新内核正是为了让这份草稿存得上。沿「去更新内核」去系统页不问放弃，草稿留到回来，回来时照现在的内核再校验
 // A save refused by a kernel that does not take the panel's block: the kernel is updated precisely so this draft can be saved. Following
 // 去更新内核 to the system page asks nothing, the draft is kept for the return, and the return checks it again against the kernel as it is then
