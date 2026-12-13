@@ -249,7 +249,16 @@ function settleNumber(field: SettingField, event: Event): void {
   if (input.validity.badInput) input.value = String(scalarValue(field))
 }
 
+// 默认关、又要内核能力才有的开关，关掉就是不写这一项：不写和写 false 内核跑起来一样，而换成不认这个键的老内核时，写着的 false 照样把整份
+// 配置拒收（见 schema 的 requiresCapability）；不写了，这一项在老内核上也就跟着收起
+// A switch that is off by default and needs a kernel capability is un-written when turned off: unset and false run the same, while an older
+// kernel that does not read the key refuses the whole config over a false written as well (see requiresCapability in the schema); un-written,
+// it also goes from the form on such a kernel
 function setBoolean(field: SettingField, event: Event): void {
+  if (!(event.currentTarget as HTMLInputElement).checked && field.requiresCapability && field.default === false) {
+    unset(field.key)
+    return
+  }
   setValue(field.key, (event.currentTarget as HTMLInputElement).checked)
 }
 

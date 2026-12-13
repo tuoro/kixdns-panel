@@ -5,6 +5,7 @@ use serde_json::Value;
 pub const CONFIG_QUERY_STATS_V1: &str = "config_query_stats_v1";
 pub const CONFIG_STATIC_CNAME_RESPONSE_V1: &str = "config_static_cname_response_v1";
 pub const CONFIG_BOOTSTRAP_V1: &str = "config_bootstrap_v1";
+pub const CONFIG_LOCAL_CLIENTS_ONLY_V1: &str = "config_local_clients_only_v1";
 pub const CONFIG_QTYPE_NAMES_V1: &str = "config_qtype_names_v1";
 const LEGACY_STATS_TOP_V1: &str = "stats_top_v1";
 const MAX_CAPABILITIES: usize = 64;
@@ -42,7 +43,7 @@ struct Requirement {
 //   2026.11.23.11 ignore it (most installs run one of those), and only those from 2026.11.23.11 to 2026.11.25.27 refuse it;
 //   blocking by capability would block the ones that save fine too. Whether it is refused is the kernel's own validation to
 //   say, and a refusal prompts a kernel update
-const REQUIREMENTS: [Requirement; 3] = [
+const REQUIREMENTS: [Requirement; 4] = [
     // 2026.11.23.11 以前的内核悄悄忽略 bootstrap，写成主机名的上游照旧问系统的解析器；到 2026.11.23.49 当不认的键拒收。写了就算，空的也算
     // Kernels before 2026.11.23.11 ignore bootstrap, and upstreams written with a host name still go to the system resolver; up
     // to 2026.11.23.49 they refuse it as a key they do not read. Written at all counts, empty included
@@ -52,6 +53,19 @@ const REQUIREMENTS: [Requirement; 3] = [
             content.pointer("/settings/bootstrap").map(|_| {
                 "这个内核不认引导 DNS（settings.bootstrap）：在设置里清空它，或者换用支持它的内核".to_owned()
             })
+        },
+    },
+    // 更早的内核没有「只服务本地客户端」这项设置，settings.local_clients_only 落到它那里是没读的键，重载和面板的校验会拒收整份配置（启动时
+    // 只记错误、照样加载，见内核 config::compile_at_startup）。开关关着不写就不算：没写这一项的老内核和以前完全一样
+    // Earlier kernels lack 只服务本地客户端, and settings.local_clients_only reaching one of them is a key it does not read: a reload and the
+    // panel's validation refuse the whole config (startup logs it and loads all the same, see the kernel's config::compile_at_startup). A switch
+    // left off writes nothing: an old kernel without the key runs as before
+    Requirement {
+        capability: CONFIG_LOCAL_CLIENTS_ONLY_V1,
+        uses: |content| {
+            content
+                .pointer("/settings/local_clients_only")
+                .map(|_| "这个内核不认只回答本地网络的查询（settings.local_clients_only）：在设置里关掉它，或者换用支持它的内核".to_owned())
         },
     },
     // 以前的内核只认十种查询类型，别的写法编译不过，配置起不来 / Earlier kernels know ten query types only, and anything else
@@ -214,9 +228,9 @@ mod tests {
     use serde_json::{Value, json};
 
     use super::{
-        CONFIG_BOOTSTRAP_V1, CONFIG_QTYPE_NAMES_V1, CONFIG_QUERY_STATS_V1,
-        CONFIG_STATIC_CNAME_RESPONSE_V1, canonical_runtime_capabilities, ensure_config_supported,
-        validate_declared_capabilities,
+        CONFIG_BOOTSTRAP_V1, CONFIG_LOCAL_CLIENTS_ONLY_V1, CONFIG_QTYPE_NAMES_V1,
+        CONFIG_QUERY_STATS_V1, CONFIG_STATIC_CNAME_RESPONSE_V1, canonical_runtime_capabilities,
+        ensure_config_supported, validate_declared_capabilities,
     };
 
     fn refusal(content: &Value, capabilities: &[&str]) -> Option<String> {
@@ -273,6 +287,11 @@ mod tests {
                 CONFIG_BOOTSTRAP_V1,
                 json!({"settings": {"bootstrap": "223.5.5.5:53"}}),
                 "引导 DNS",
+            ),
+            (
+                CONFIG_LOCAL_CLIENTS_ONLY_V1,
+                json!({"settings": {"local_clients_only": true}}),
+                "只回答本地网络的查询",
             ),
             (
                 CONFIG_QTYPE_NAMES_V1,
@@ -344,6 +363,23 @@ mod tests {
             ),
             None
         );
+    }
+
+    // 写了「只回答本地网络的查询」就要这项能力，true、false、null 都一样：老内核把这个键当没读的键，整份配置拒收。没写就什么都不要
+    // Writing 只回答本地网络的查询 at all takes the capability, true, false and null alike: an old kernel counts the key among those it
+    // does not read and refuses the whole config. Unset asks for nothing
+    #[test]
+    fn local_clients_only_written_at_all_needs_the_capability() {
+        for value in [json!(true), json!(false), Value::Null] {
+            let content = json!({"settings": {"local_clients_only": value}});
+            assert_eq!(
+                refusal(&content, &[]).unwrap(),
+                "这个内核不认只回答本地网络的查询（settings.local_clients_only）：在设置里关掉它，或者换用支持它的内核",
+                "{content}"
+            );
+            assert_eq!(refusal(&content, &[CONFIG_LOCAL_CLIENTS_ONLY_V1]), None);
+        }
+        assert_eq!(refusal(&json!({"settings": {"min_ttl": 30}}), &[]), None);
     }
 
     // 旧内核认的十种怎么写大小写都行；别的类型名和 TYPEnnn 在入口、规则、回答条件和后台刷新规则里都要能力，

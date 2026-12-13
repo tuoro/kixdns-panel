@@ -148,6 +148,8 @@ Then open `http://<router LAN address>:5738`. Pressing 启动 (start) on the 系
 
 **On a router, keep flow control on.** Packages newer than v4.3.7 install with it on. An install made with v4.3.7 or earlier has it off, and upgrading leaves that as it is: turn it on at 配置 → 基础设置 → 智能流控 (Config → Basic settings → Flow control), then save and restart KixDNS once. Without it, when a device floods queries while the upstream answers slowly, the system may kill the kernel for running out of memory.
 
+**Serving local clients only is on by default.** The package's default configuration turns `local_clients_only` on, so the kernel on a router answers only this machine and the LAN; an installation upgraded from an older package keeps its existing configuration and does not turn it on. The package listens on `[::]:53` by default, which takes in every public IPv6 address too; left off, public scans could use it as an open resolver. To serve clients beyond the LAN, turn the switch off at 配置 → 基础设置 → 基础与监听 (Config → Basic settings → Basics and listeners); saving applies it on a reload, without a restart.
+
 Differences from the systemd version: the panel listens only on the LAN interface's address by default, the query log sits in memory by default, and processes run as root. Enabling DNS, updates, uninstalling and common settings are in [`deploy/openwrt/README.md`](../deploy/openwrt/README.md); the implementation, building and packaging are in [`deploy/openwrt/DEVELOPMENT.md`](../deploy/openwrt/DEVELOPMENT.md).
 
 ### Docker

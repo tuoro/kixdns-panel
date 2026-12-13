@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CONFIG_BOOTSTRAP_V1, CONFIG_SERVE_STALE_TTL_RESET_V2, RETIRED_SETTINGS, SETTING_SECTIONS, geoSummary, retiredIn, settingName, settingNames, settingSections, settingValues } from './schema'
+import { CONFIG_BOOTSTRAP_V1, CONFIG_LOCAL_CLIENTS_ONLY_V1, CONFIG_SERVE_STALE_TTL_RESET_V2, RETIRED_SETTINGS, SETTING_SECTIONS, geoSummary, retiredIn, settingName, settingNames, settingSections, settingValues } from './schema'
 
 // 查询排行一直开着、客户端地址照原样记：基础设置里没有这两个开关
 // Rankings are always on with whole client addresses: the settings carry neither switch
@@ -103,6 +103,18 @@ describe('设置照内核的能力读', () => {
     expect(field([], 'bootstrap', { bootstrap: '223.5.5.5:53' })?.label).toBe('引导 DNS')
     expect(field([CONFIG_BOOTSTRAP_V1], 'bootstrap')?.title).toContain('接管了 53 端口')
   })
+  it('只回答本地网络的查询要 config_local_clients_only_v1：有才列出来、默认关，没有时写了的照样列出来，好在设置里关掉', () => {
+    const toggle = field([CONFIG_LOCAL_CLIENTS_ONLY_V1], 'local_clients_only')
+    expect([toggle?.label, toggle?.type, toggle?.default]).toEqual(['只回答本地网络的查询', 'boolean', false])
+    expect(toggle?.title).toContain('公网来的查询一律不回应')
+    expect(toggle?.title).toContain('[::]')
+    expect(toggle?.title).toContain('改了不用重启')
+    expect(field([], 'local_clients_only')).toBeUndefined()
+    expect(field([], 'local_clients_only', { local_clients_only: true })?.label).toBe('只回答本地网络的查询')
+    // 两个监听地址之后、DoH 之前 / After the two listen addresses, before DoH
+    const keys = settingSections([CONFIG_LOCAL_CLIENTS_ONLY_V1], {}).find((section) => section.id === 'network')!.fields.map((item) => item.key)
+    expect(keys.slice(0, 4)).toEqual(['bind_udp', 'bind_tcp', 'local_clients_only', 'bind_doh'])
+  })
   it('刷新失败后重新计时：新内核默认关，旧内核照旧默认开、每用一次就重新计时', () => {
     const v2 = field([CONFIG_SERVE_STALE_TTL_RESET_V2], 'serve_stale_ttl_reset')
     expect([v2?.label, v2?.default]).toEqual(['刷新失败后重新计时', false])
@@ -124,9 +136,10 @@ describe('设置照内核的能力读', () => {
     }
   })
   it('别的字段和表单里的一样，不随能力变', () => {
-    const plain = (capabilities: string[]) => settingSections(capabilities, {}).flatMap((section) => section.fields).filter((item) => !['bootstrap', 'serve_stale_ttl_reset'].includes(item.key))
-    expect(plain([])).toEqual(plain([CONFIG_BOOTSTRAP_V1, CONFIG_SERVE_STALE_TTL_RESET_V2]))
-    expect(plain([])).toEqual(SETTING_SECTIONS.flatMap((section) => section.fields).filter((item) => !['bootstrap', 'serve_stale_ttl_reset'].includes(item.key)))
+    const gated = ['bootstrap', 'local_clients_only', 'serve_stale_ttl_reset']
+    const plain = (capabilities: string[]) => settingSections(capabilities, {}).flatMap((section) => section.fields).filter((item) => !gated.includes(item.key))
+    expect(plain([])).toEqual(plain([CONFIG_BOOTSTRAP_V1, CONFIG_LOCAL_CLIENTS_ONLY_V1, CONFIG_SERVE_STALE_TTL_RESET_V2]))
+    expect(plain([])).toEqual(SETTING_SECTIONS.flatMap((section) => section.fields).filter((item) => !gated.includes(item.key)))
   })
 })
 

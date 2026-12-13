@@ -4,6 +4,7 @@
     "min_ttl": 30,
     "bind_udp": "[::]:53",
     "bind_tcp": "[::]:53",
+    "local_clients_only": true,
     "default_upstream": "1.1.1.1:53",
     "upstream_timeout_ms": 2000,
     "cache_background_refresh": true,
