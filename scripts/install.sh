@@ -1877,6 +1877,26 @@ render_kixdns_unit() {
       print "ExecStart=/var/lib/kixdns-panel/bin/kixdns run --config " config_path " --admin-socket " control_socket
       next
     }
+    # 已装的旧 unit 没放行 netlink：放行名单（不以 ~ 开头）里补上，「只回答本地网络的查询」和流控才读得到本机网卡上的地址；
+    # 禁止名单、已经有的、没有这一行的，都原样
+    # An installed older unit that does not allow netlink: an allow list (not starting with ~) gains it, so 只回答本地网络的查询
+    # and flow control can read the addresses of the machine itself; a deny list, one that already has it, and a unit without
+    # the line stay as they are
+    /^RestrictAddressFamilies=/ {
+      line = $0
+      families = substr(line, length("RestrictAddressFamilies=") + 1)
+      count = split(families, items)
+      # 空值是「不限制」（systemd 把空值当成重置）：补上就反过来只剩 netlink，不能碰；放行名单里没有 AF_NETLINK 的才补
+      # An empty value is no restriction (systemd resets on it): appending would leave netlink alone, so it is left as it is;
+      # only an allow list without AF_NETLINK gains it
+      if (count > 0 && substr(families, 1, 1) != "~") {
+        allowed = 0
+        for (i = 1; i <= count; i++) if (items[i] == "AF_NETLINK") allowed = 1
+        if (!allowed) line = line " AF_NETLINK"
+      }
+      print line
+      next
+    }
     { print }
   ' "$(kixdns_unit_template)"
 }
