@@ -117,6 +117,39 @@ describe('启动时读的配置里要改掉的写法', () => {
   })
 })
 
+// 要内核能力才有的设置，老内核把它当成不读的键：原因不是拼错了，是这个内核太老，出路是关掉（开关）或清空（输入框）它，或者换用支持它的内核
+// A setting that needs a kernel capability, which an old kernel counts as a key it does not read: the key is not misspelt, the kernel is too old,
+// and the way out is to turn it off (a switch) or clear it (a box), or to take a kernel that supports it
+describe('要内核能力的设置被当成不读的键', () => {
+  it('开关说关掉它，输入框说清空它，名字用设置页的叫法', () => {
+    expect(describeProblem(coded('settings.local_clients_only', 'key_not_read'), null))
+      .toBe('设置\u00a0只回答本地网络的查询：这个内核不认它，在设置里关掉它，或者换用支持它的内核')
+    expect(describeProblem(coded('settings.bootstrap', 'key_not_read'), names))
+      .toBe('设置\u00a0引导 DNS：这个内核不认它，在设置里清空它，或者换用支持它的内核')
+  })
+
+  it('旧内核只有原话时也这么认', () => {
+    expect(describeProblem(old(unread('settings.local_clients_only')), null))
+      .toBe('设置\u00a0只回答本地网络的查询：这个内核不认它，在设置里关掉它，或者换用支持它的内核')
+    expect(describeProblem(old(unread('settings.bootstrap')), names))
+      .toBe('设置\u00a0引导 DNS：这个内核不认它，在设置里清空它，或者换用支持它的内核')
+  })
+
+  it('不要能力的键照旧说拼错了，顶层 panel 照旧说更新内核', () => {
+    expect(describeProblem(coded('settings.typo_key', 'key_not_read'), names))
+      .toBe('设置\u00a0typo_key：KixDNS 不读这个键，写了也不起作用：看看是不是拼错了，或者写错了地方')
+    expect(describeProblem(old(unread('settings.typo_key')), names)).toContain(RAW)
+    expect(describeProblem(coded('panel', 'key_not_read'), names)).toBe(PANEL_BLOCK_HINT)
+  })
+
+  it('这种条目在时这块提示去更新内核，不在时不带', () => {
+    expect(problemsNote([coded('settings.local_clients_only', 'key_not_read')], null)).toMatchObject({ update: true })
+    expect(problemsNote([old(unread('settings.bootstrap'))], names)).toMatchObject({ update: true })
+    const plain = problemsNote([coded('settings.cache_capacity', 'cache_capacity_zero')], names)!
+    expect(plain).not.toHaveProperty('update')
+  })
+})
+
 // 内核报来的别几样状态：没有就不说；有就说是什么、要怎么办，逐条列着 / The kernel's other reports: nothing is said without them; with them, what it
 // is and what to do, listed one by one
 describe('内核报来的状态', () => {

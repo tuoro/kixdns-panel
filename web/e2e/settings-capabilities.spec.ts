@@ -29,6 +29,36 @@ const bootstrapWritten = (page: Page) => page.evaluate(async () => {
   return Object.hasOwn(store.model.settings, 'bootstrap')
 })
 
+// 草稿里这一项写没写（开关关掉是不写，见 SettingsEditor 的 setBoolean） / Whether the draft writes this setting (turning a switch off leaves it
+// unwritten, see setBoolean in SettingsEditor)
+const settingWritten = (page: Page, key: string) => page.evaluate(async (key) => {
+  const url = (part: string) => performance.getEntriesByType('resource').map((e) => e.name).filter((n) => n.includes(part)).pop()!
+  const store = await import(url('/src/config-v2/store.ts'))
+  return Object.hasOwn(store.model.settings, key)
+}, key)
+
+const draftSetting = (page: Page, key: string) => page.evaluate(async (key) => {
+  const url = (part: string) => performance.getEntriesByType('resource').map((e) => e.name).filter((n) => n.includes(part)).pop()!
+  const store = await import(url('/src/config-v2/store.ts'))
+  return store.model.settings[key] as unknown
+}, key)
+
+// 存下去、写进内核的那份设置 / The settings of the config that was saved and handed to the kernel
+const savedSettings = (page: Page) => page.evaluate(async () => {
+  const url = performance.getEntriesByType('resource').map((e) => e.name).filter((n) => n.includes('/src/api/mock.ts')).pop()!
+  const { mockRequest } = await import(url)
+  const current = await mockRequest('/api/v1/config') as { content: { settings: Record<string, unknown> } }
+  return current.content.settings
+})
+
+async function setSetting(page: Page, key: string, value: unknown): Promise<void> {
+  await page.evaluate(async ({ key, value }) => {
+    const url = (part: string) => performance.getEntriesByType('resource').map((e) => e.name).filter((n) => n.includes(part)).pop()!
+    const store = await import(url('/src/config-v2/store.ts'))
+    store.model.settings = { ...store.model.settings, [key]: value }
+  }, { key, value })
+}
+
 test('引导 DNS：照内核查写法；没写又有上游写成域名时框下面提醒；清空就是没写', async ({ page }) => {
   await openGroup(page, /基础与监听/)
   const box = page.getByLabel('引导 DNS', { exact: true })
@@ -89,4 +119,37 @@ test('监听地址不写死默认端口：占位写「内核默认」，说明�
     await expect(box).toHaveAttribute('placeholder', '内核默认')
   }
   await expect(page.locator('.ui-setrow', { hasText: 'UDP 监听地址' })).toContainText('内核版本不同默认也不同')
+})
+
+// 只回答本地网络的查询：内核报这项能力才列出来，默认关；打开保存后草稿和写进内核的配置里都是 true。关掉就是不写这一项——写着的 false 老内核也不收
+// （见 config_capabilities.rs 的 REQUIREMENTS），不写了这一项在老内核上也就跟着收起
+// Serving local clients only: listed only when the kernel reports the capability, off by default; turned on and saved, both the draft and the config
+// handed to the kernel hold true. Turning it off leaves the setting unwritten — an old kernel refuses a written false too (see REQUIREMENTS in
+// config_capabilities.rs), and un-written the row goes from the form on such a kernel as well
+test('只回答本地网络的查询：有这项能力才列出来、默认关；打开保存后是 true，关掉就是不写这一项', async ({ page }) => {
+  await openGroup(page, /基础与监听/)
+  const row = page.locator('label.ui-setrow--toggle', { hasText: '只回答本地网络的查询' })
+  const toggle = page.getByRole('switch', { name: '只回答本地网络的查询', exact: true })
+  await expect(toggle).toBeVisible()
+  await expect(toggle).not.toBeChecked()
+  await expect(row).toContainText('公网来的查询一律不回应')
+  await expect(row).toContainText('VPS')
+  await row.click()
+  await expect(toggle).toBeChecked()
+  await expect.poll(() => draftSetting(page, 'local_clients_only')).toBe(true)
+  await page.getByRole('button', { name: '保存并应用', exact: true }).click()
+  await expect(page.locator('.cfg__savebar')).toContainText('已生效')
+  expect((await savedSettings(page)).local_clients_only).toBe(true)
+  await row.click()
+  await expect(toggle).not.toBeChecked()
+  await expect.poll(() => settingWritten(page, 'local_clients_only')).toBe(false)
+  // 内核不报这项能力：没写就不列，写了的照样列出，关掉就收起 / With the capability missing it is left out while unwritten; a written one is still
+  // listed, and turning it off drops the row
+  await inPage(page, { dropCapability: 'config_local_clients_only_v1' })
+  await expect(page.getByRole('switch', { name: '只回答本地网络的查询', exact: true })).toHaveCount(0)
+  await setSetting(page, 'local_clients_only', true)
+  await expect(page.getByRole('switch', { name: '只回答本地网络的查询', exact: true })).toBeChecked()
+  await page.locator('label.ui-setrow--toggle', { hasText: '只回答本地网络的查询' }).click()
+  await expect(page.getByRole('switch', { name: '只回答本地网络的查询', exact: true })).toHaveCount(0)
+  await expect.poll(() => settingWritten(page, 'local_clients_only')).toBe(false)
 })

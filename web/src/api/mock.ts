@@ -47,7 +47,7 @@ import { demoBlocklists, demoBuildBlocklists, setDemoBlocklistSchedule } from '.
 const now = Math.floor(Date.now() / 1000)
 // 演示里在跑的内核报的配置能力：最新的 fork 内核都有的那几项 / The config capabilities the demo's running kernel reports: all those
 // the latest fork kernel has
-const demoConfigCapabilities = ['config_bootstrap_v1', 'config_client_mac_v1', 'config_panel_block_v1', 'config_qtype_names_v1', 'config_query_stats_v1', 'config_serve_stale_ttl_reset_v2', 'config_static_cname_response_v1']
+const demoConfigCapabilities = ['config_bootstrap_v1', 'config_client_mac_v1', 'config_local_clients_only_v1', 'config_panel_block_v1', 'config_qtype_names_v1', 'config_query_stats_v1', 'config_serve_stale_ttl_reset_v2', 'config_static_cname_response_v1']
 // 演示里已经「到来」的新日志行数，只在 kixdns:demo-log-growing 下增长。
 // New log lines that have "arrived" in the demo; grows only under kixdns:demo-log-growing.
 let demoLogArrivals = 0
@@ -103,6 +103,10 @@ let config: ConfigDocument = {
 // (kixdns:demo-old-kernel), word for word as the kernel's config::problems
 const PANEL_BLOCK_REFUSAL = 'panel: the kernel does not read this key, so what it says has no effect; check its spelling and where it is written'
 const demoOldKernel = () => typeof localStorage !== 'undefined' && localStorage.getItem('kixdns:demo-old-kernel') === 'true'
+// 老内核把要内核能力的设置当成不读的键（kixdns:demo-old-kernel-setting）：内核 config::problems 的原话，带代号 key_not_read
+// An old kernel counting a setting that needs a kernel capability as a key it does not read (kixdns:demo-old-kernel-setting): the kernel's own
+// words, coded key_not_read
+const demoOldKernelSetting = () => typeof localStorage !== 'undefined' && localStorage.getItem('kixdns:demo-old-kernel-setting') === 'true'
 // kixdns:demo-kernel-notes：内核报来的提醒、监视不了配置文件、入站 DoH 没起来、Geo 数据的问题都有，和真内核（声明 message_codes_v1）一样
 // 每条带着代号和参数，原话一字不差
 // kixdns:demo-kernel-notes: the kernel reports warnings, a config file it cannot watch, inbound DoH not started and Geo data problems, as a
@@ -122,6 +126,11 @@ const DEMO_WARNINGS = coded([
 const DEMO_DATA_WARNINGS = coded([
   notice(null, 'data_file_missing', { file: 'geosite', path: '/var/lib/kixdns-panel/geo/geosite.dat' }, 'GeoSite data file /var/lib/kixdns-panel/geo/geosite.dat does not exist'),
   notice(null, 'geosite_tags_unprovided', { tags: ['netflix'] }, 'GeoSite tags netflix are in no data file: geo_site never matches them and geo_site_not always does'),
+])
+// 老内核把要内核能力的设置当成不读的键（见 demoOldKernelSetting）：带代号的那份 / An old kernel counting a setting that needs a kernel capability
+// as a key it does not read (see demoOldKernelSetting): the coded copy
+const OLD_KERNEL_SETTING = coded([
+  notice('settings.local_clients_only', 'key_not_read', {}, 'the kernel does not read this key, so what it says has no effect; check its spelling and where it is written'),
 ])
 const DEMO_STATUS = {
   warnings: DEMO_WARNINGS.texts,
@@ -1060,7 +1069,7 @@ async function mockAnswer<T>(path: string, init?: RequestInit): Promise<T> {
     // 没有要叠上去的状态时交回同一个对象：演示和测试改它（停掉、改成快照）以后，下一次读照样读到 / With nothing to lay over it the same object
     // goes back: once the demo or a test changes it (stopped, turned into a snapshot), the next read still sees that
     const restartPending = restartPendingNow()
-    const laid = { ...(restartPending.length ? { restart_pending: restartPending } : {}), ...(demoOldKernel() ? { problems: [PANEL_BLOCK_REFUSAL] } : {}), ...(demoKernelNotes() ? DEMO_STATUS : {}) }
+    const laid = { ...(restartPending.length ? { restart_pending: restartPending } : {}), ...(demoOldKernel() ? { problems: [PANEL_BLOCK_REFUSAL] } : {}), ...(demoOldKernelSetting() ? { coded_problems: OLD_KERNEL_SETTING.coded } : {}), ...(demoKernelNotes() ? DEMO_STATUS : {}) }
     const quiet = demoFlowQuiet() && overview.metrics.flow
       ? { ...overview, metrics: { ...overview.metrics, flow: { ...overview.metrics.flow, refused: NO_REFUSALS, turns: 0, stuck: 0, clients: [], recent: { refused: NO_REFUSALS, turns: 0 } } } }
       : overview

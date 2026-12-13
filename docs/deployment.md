@@ -150,6 +150,8 @@ uclient-fetch -qO- https://raw.githubusercontent.com/tuoro/kixdns-panel/main/dep
 
 **路由器上要开着智能流控**：比 v4.3.7 新的安装包装好就开着；用 v4.3.7 及更早版本装的是关的，升级也不会改，要在「配置 → 基础设置 → 智能流控」打开，保存后重启一次 KixDNS。不开的话有设备猛发查询、上游又回得慢时，内核可能因为内存不足被系统杀掉。
 
+**只回答本地网络的查询默认开着**：安装包里的默认配置把 `local_clients_only` 打开，路由器上的内核只应答本机和局域网的查询；从旧版本升级上来的保留原来的配置，不会自动打开。安装包默认听 `[::]:53`，公网 IPv6 地址也一并服务，不打开的话公网上的扫描能拿它当开放解析器。局域网以外还有客户端要问它时，到「配置 → 基础设置 → 基础与监听」关掉这一项，保存后重载就生效，不用重启。
+
 和 systemd 版不同的地方：面板默认只听 LAN 口的地址，查询日志默认放内存，进程以 root 运行。启用 DNS、更新、卸载和常用设置见 [`deploy/openwrt/README.md`](../deploy/openwrt/README.md)，实现细节和自己编译打包见 [`deploy/openwrt/DEVELOPMENT.md`](../deploy/openwrt/DEVELOPMENT.md)。
 
 ### Docker

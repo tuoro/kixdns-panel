@@ -41,6 +41,7 @@ export interface SettingField {
 
 export const CONFIG_STATIC_CNAME_RESPONSE_V1 = 'config_static_cname_response_v1'
 export const CONFIG_BOOTSTRAP_V1 = 'config_bootstrap_v1'
+export const CONFIG_LOCAL_CLIENTS_ONLY_V1 = 'config_local_clients_only_v1'
 export const CONFIG_SERVE_STALE_TTL_RESET_V2 = 'config_serve_stale_ttl_reset_v2'
 
 export interface SettingSection {
@@ -82,6 +83,15 @@ export const SETTING_SECTIONS: SettingSection[] = [
       // saying only that an unset one follows the kernel
       { key: 'bind_udp', label: 'UDP 监听地址', type: 'text', placeholder: '内核默认', title: BIND_NOTE },
       { key: 'bind_tcp', label: 'TCP 监听地址', type: 'text', placeholder: '内核默认', title: BIND_NOTE },
+      // 只服务本地客户端（内核的 settings.local_clients_only）：老内核不认这个键，会把它当不认的设置拒收整份配置，有 config_local_clients_only_v1
+      // 才有。改了重载即生效，不用重启
+      // Serves local clients only (the kernel's settings.local_clients_only): an old kernel refuses the whole config over the key as a setting
+      // it does not read, so it takes config_local_clients_only_v1. A change applies on a reload, no restart
+      {
+        key: 'local_clients_only', label: '只回答本地网络的查询', type: 'boolean', default: false,
+        requiresCapability: CONFIG_LOCAL_CLIENTS_ONLY_V1,
+        title: '公网来的查询一律不回应，免得被当成开放解析器；在 VPS 上对外提供服务时不要开。',
+      },
       { key: 'bind_doh', label: 'DoH 监听地址', type: 'text', placeholder: '留空禁用 DoH' },
       { key: 'doh_path', label: 'DoH 查询路径', type: 'text', default: '/dns-query' },
       { key: 'doh_tls_cert', label: 'DoH TLS 证书', type: 'text', example: '/path/to/cert.pem', wide: true },

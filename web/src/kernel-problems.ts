@@ -1,5 +1,5 @@
 import type { KernelNotice } from './api/types'
-import { settingName } from './config-editor/schema'
+import { SETTING_SECTIONS, settingName, type SettingField } from './config-editor/schema'
 import { kernelSaid, sayKernel } from './kernel-sayings'
 
 // 内核逐条说的配置问题和提醒（校验被拒时 422 的 problems、重载被拒时的 last_reload.problems、启动时读的配置的 problems、warnings、Geo 数据的
@@ -75,6 +75,30 @@ export interface PlaceNames {
 const PATH = /^(?:pipelines\[(\d+)\](?:\.rules\[(\d+)\])?|settings\.(\w+))((?:\.\w+|\[\d+\])*)$/
 const OPENING = /^([\w.[\]]+): ([\s\S]+)$/
 
+/** 内核说不读这个键的原话开头（notice.rs 的 key_not_read） / How the kernel's words for a key it does not read begin (key_not_read in notice.rs) */
+const NOT_READ = 'the kernel does not read this key'
+
+/** settings.<键> 这种路径里的键，路径后面还挂着一截时不算 / The key in a settings.<key> path, not when the path carries a further part */
+function settingKeyOf(place: string | null | undefined): string | undefined {
+  const [, , , setting, further] = PATH.exec(place ?? '') ?? []
+  return setting !== undefined && !further ? setting : undefined
+}
+
+/** 设置表单里带 requiresCapability 的字段：要内核能力才有的设置 / The schema field for a setting key that needs a kernel capability */
+const capabilityField = (key: string | undefined): SettingField | undefined =>
+  key === undefined ? undefined : SETTING_SECTIONS.flatMap((section) => section.fields).find((field) => field.key === key && field.requiresCapability !== undefined)
+
+/**
+ * 内核说的这条是这个设置键不读、而它要内核能力时，说的是哪个字段；别的都给 null。带着代号的按代号认（key_not_read），旧内核的照原话认
+ * The field when this notice says it does not read a setting key that needs a kernel capability, null otherwise. Told by the code when coded
+ * (key_not_read), by the words from an old kernel
+ */
+function unreadCapabilitySetting(notice: Notice): SettingField | null {
+  if ('code' in notice) return notice.code === 'key_not_read' ? capabilityField(settingKeyOf(notice.place)) ?? null : null
+  const [, place, words] = OPENING.exec(notice.text) ?? []
+  return place !== undefined && words !== undefined && words.startsWith(NOT_READ) ? capabilityField(settingKeyOf(place)) ?? null : null
+}
+
 /**
  * 一处在页面上的叫法：规则、列表、设置的叫法，路径后面多的一截放在括号里（高级规则看得懂）；认不出、或者没有 names（不知道是哪份配置）时
  * 认不出规则和列表，为 null。设置总认得出
@@ -98,6 +122,15 @@ function placeName(place: string, names: PlaceNames | null): string | null {
  */
 export function describeProblem(notice: Notice, names: PlaceNames | null): string {
   if (blocksPanel(notice)) return PANEL_BLOCK_HINT
+  // 不读的键要是设置表单里要内核能力的那个（老内核没有它），不是拼错了：开关和输入框的出路不一样
+  // When the unread key is the settings form's field that needs a kernel capability (the kernel is too old for it) the key is not a
+  // misspelling: a switch and a box have different ways out
+  const capability = unreadCapabilitySetting(notice)
+  if (capability) {
+    const place = 'code' in notice ? notice.place : OPENING.exec(notice.text)?.[1] ?? null
+    const where = placeName(place ?? '', names) ?? place ?? ''
+    return `${where}：这个内核不认它，在设置里${capability.type === 'boolean' ? '关掉它' : '清空它'}，或者换用支持它的内核`
+  }
   if ('code' in notice) {
     const said = sayKernel(notice, names?.quoted)
     if (said !== null) return notice.place === null ? said : `${placeName(notice.place, names) ?? notice.place}：${said}`
@@ -132,11 +165,15 @@ export interface KernelNote { tone: 'err' | 'warn' | 'off'; title: string; detai
  */
 export function problemsNote(problems: readonly Notice[], names: PlaceNames | null): KernelNote | null {
   if (!problems.length) return null
+  const outdated = problems.some((notice) => unreadCapabilitySetting(notice) !== null)
   const { blocked, items } = describeProblems(problems, names)
   if (blocked) {
     return { tone: 'err', title: PANEL_BLOCK_HINT, detail: items.length ? `更新之前，保存、恢复版本和 Geo\u00a0数据、拦截列表的更新都不会生效。另外还有\u00a0${items.length}\u00a0处下次保存前要改掉：` : '更新之前，保存、恢复版本和 Geo\u00a0数据、拦截列表的更新都不会生效', items, update: true }
   }
-  return { tone: 'err', title: `在用的配置有\u00a0${items.length}\u00a0处下次保存前要改掉`, detail: 'KixDNS\u00a0启动时照样读进来了，保存时却不会接受这些写法', items }
+  // 有要内核能力才有的设置被当成没读的键时，出路是换新内核：旁边给去更新内核的按钮，标题和说明照旧
+  // With a setting that needs a kernel capability counted as a key not read, a newer kernel is the way out: the button goes beside it,
+  // the title and the note stay as they are
+  return { tone: 'err', title: `在用的配置有\u00a0${items.length}\u00a0处下次保存前要改掉`, detail: 'KixDNS\u00a0启动时照样读进来了，保存时却不会接受这些写法', items, ...(outdated ? { update: true } : {}) }
 }
 
 /**
