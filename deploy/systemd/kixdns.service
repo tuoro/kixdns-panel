@@ -38,7 +38,12 @@ ProtectKernelModules=true
 ProtectKernelTunables=true
 ProtectProc=invisible
 ProtectSystem=strict
-RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+# 内核读本机网卡上的地址（getifaddrs）要开 netlink 套接字：「只回答本地网络的查询」靠它认出本机网卡上的网段，智能流控靠它认出和
+# 本机同一个公网 /64 的主机。unit 里没有 CAP_NET_ADMIN，netlink 只能读，改不了网络配置。
+# The kernel reads the machine's interface addresses (getifaddrs) over a netlink socket: 只回答本地网络的查询 tells the machine's own
+# networks apart with it, and flow control tells hosts in the machine's own public /64 apart with it. The unit has no CAP_NET_ADMIN,
+# so netlink can only be read and no network configuration can be changed.
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
 RestrictNamespaces=true
 RestrictRealtime=true
 RestrictSUIDSGID=true

@@ -498,6 +498,34 @@ assert_equals "$(grep '^Environment=RUST_LOG=' <<<"${rendered_unit}")" "Environm
 printf '%s\n' "${rendered_unit/Environment=RUST_LOG=info,kixdns::engine::phases=warn/Environment=RUST_LOG=info}" > "${WORK}/units/kixdns.service"
 assert_equals "$(plan_of upgrade true)" "binary=false unit=true restart=true" "旧的 RUST_LOG=info unit 升级时要替换并重启"
 
+# 仅更新面板时读的是已装的那份 unit：放行名单里没有 AF_NETLINK 的补上（旧安装重跑安装脚本也能读本机网卡上的地址），已经有的不重复，
+# 以 ~ 开头的禁止名单不动，没有这一行的不加
+# A panel-only update reads the installed unit: an allow list without AF_NETLINK gains it (an older install re-run through the
+# installer can read the machine's own addresses too), one that already has it is not repeated, a deny list (starting with ~) stays
+# as it is, and a unit without the line gains none
+rendered_installed_unit() {
+  (
+    INSTALL_KIND=panel-only
+    SYSTEMD_UNIT_DIRECTORY="${WORK}/installed"
+    KIXDNS_SERVICE_UNIT=kixdns.service
+    KIXDNS_CONFIG_PATH=/etc/kixdns/pipeline.json
+    KIXDNS_CONTROL_SOCKET=/run/kixdns/admin.sock
+    mkdir -p "${SYSTEMD_UNIT_DIRECTORY}"
+    printf '[Service]\n%s\n' "$1" > "${SYSTEMD_UNIT_DIRECTORY}/${KIXDNS_SERVICE_UNIT}"
+    render_kixdns_unit
+  )
+}
+assert_contains "$(grep '^RestrictAddressFamilies=' "${PACKAGE_ROOT}/deploy/systemd/kixdns.service")" \
+  "AF_NETLINK" "安装包的 unit 要放行 netlink，新装的才读得到本机网卡上的地址"
+assert_equals "$(rendered_installed_unit 'RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6' | grep '^RestrictAddressFamilies=')" \
+  "RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK" "放行名单里没有 AF_NETLINK 的要补上"
+assert_equals "$(rendered_installed_unit 'RestrictAddressFamilies=AF_UNIX AF_NETLINK AF_INET' | grep '^RestrictAddressFamilies=')" \
+  "RestrictAddressFamilies=AF_UNIX AF_NETLINK AF_INET" "已经有了就不重复"
+assert_equals "$(rendered_installed_unit 'RestrictAddressFamilies=~AF_UNIX AF_INET AF_INET6' | grep '^RestrictAddressFamilies=')" \
+  "RestrictAddressFamilies=~AF_UNIX AF_INET AF_INET6" "以 ~ 开头的禁止名单不动"
+assert_equals "$(rendered_installed_unit 'ProtectSystem=strict' | grep -c '^RestrictAddressFamilies=')" \
+  "0" "没有这一行的不加"
+
 # ---------------------------------------------------------------------------
 # 端口 53 / Port 53
 # ---------------------------------------------------------------------------
