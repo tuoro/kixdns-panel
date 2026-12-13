@@ -431,9 +431,6 @@ onBeforeUnmount(clearSyncNotice)
 /* Geo 数据只补设置行没有的几样：先写文件的一项、多行链接列表、两个动作和成败提示。
    Only what the setting row lacks: the file-first item, the multi-link list, the two actions and the notes. */
 .geo { display: grid; gap: 2px; }
-/* 文件那一行在最上面时，名字对着文件那一行（32 高）；没有文件行时和别的设置一样对着框的第一行（审计第二轮 T1）
-   With a file line on top, the name lines up with it (32 tall); without one it lines up with the box's first line like any setting (audit round 2, T1) */
-.geo-row:has(.geo-file) .ui-setrow__label { padding-top: calc((var(--h-sm) - 1lh) / 2); }
 .geo-dot { margin-inline-start: var(--s-2); vertical-align: .1em; }
 .geo-list { min-width: 0; display: grid; gap: var(--s-4); }
 .geo-item { min-width: 0; display: grid; gap: var(--s-1); }
@@ -473,14 +470,11 @@ onBeforeUnmount(clearSyncNotice)
 @container setrows (max-width: 38rem) {
   /* 上下排时那一格空的字段名不占一行：动作行上下一样远（审计第三轮 T2） / Stacked, the empty label cell takes no row, so the actions row sits evenly between its neighbours (audit round 3, T2) */
   .geo-actions-row > .ui-setrow__label { display: none; }
-  /* 带文件行的那两项也清零：上面那条规则带 :has()，要写同样的选择器才压得住（审计第三轮 T6） / The two rows with a file line too: the rule above carries :has(), so the same selector is needed to win (audit round 3, T6) */
-  .geo-row .ui-setrow__label, .geo-row:has(.geo-file) .ui-setrow__label { padding-top: 0; }
   .geo-file { min-height: 0; align-items: start; }
   .geo-file__remove { margin-block: calc((1lh - var(--h-sm)) / 2); }
 }
 @media (max-width: 640px) {
   .geo-actions-row > .ui-setrow__label { display: none; }
-  .geo-row .ui-setrow__label, .geo-row:has(.geo-file) .ui-setrow__label { padding-top: 0; }
   .geo-file { min-height: 0; align-items: start; }
   /* 文件那一行是下面链接框的字段名，离框只有 4，放不下一个上下对称的格子：× 的格子下沿正好落在自己的链接框上沿，
      往上长，图标仍对着文件那一行；链接之间放宽，格子碰不到上一个链接框（规范 2.1，审计第六轮扫查）
