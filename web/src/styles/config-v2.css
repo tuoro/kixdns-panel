@@ -1212,10 +1212,10 @@ a.rrow__hits { text-decoration: underline; text-decoration-color: var(--l-edge-h
 /* 分段到下拉框只隔区块里统一的 12，不再额外加一段 / Only the section's usual 12 between the segmented control and the select, nothing extra */
 .editor--inspector .tiles__params { margin-top: 0; padding-top: 0; }
 .editor--inspector .oparams__main { flex: 1 1 auto; max-width: none; }
-/* 「更多」展开后的设置行上下排：名字在上，控件撑满 / Setting rows in an open 更多 stack: name above, control full width */
+/* 「更多」展开后的设置行上下排：名字在上，控件撑满；开关一行仍是两栏，开关在行尾 / Setting rows in an open 更多 stack: name above, control full
+   width; a toggle row keeps two columns with the switch at the row's end */
 .editor--inspector .ecard__rows .ui-setrow { grid-template-columns: minmax(0, 1fr); padding-block: var(--s-2); }
 .editor--inspector .ecard__rows .ui-setrow--toggle { grid-template-columns: minmax(0, 1fr) auto; }
-.editor--inspector .ecard__rows .ui-setrow__label { padding-top: 0; }
 .editor--inspector .after__then { grid-template-columns: 3rem minmax(0, 1fr); }
 .editor--inspector .after__then > .after__kind { grid-column: 2; }
 .editor--inspector .after__then > .after__params { grid-column: 2; }

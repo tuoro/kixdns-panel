@@ -314,14 +314,13 @@ a.ui-btn { text-decoration: none; }
 /* 两栏定宽：名字那栏 260，控件那栏最宽 480；所有控件（包括开关）从同一条竖线起，名字和控件不隔半个屏幕。
    Fixed columns: 260 for the name, up to 480 for the control; every control, switches included, starts on one
    vertical line so a name is never half a screen away from its control. */
-.ui-setrow { display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 480px); justify-content: start; align-items: start; gap: var(--s-2) var(--s-6); min-height: var(--h-touch); padding: var(--s-2) 0; }
+/* 控件排在文字旁边时，控件和左边整块文字（标题加说明）上下居中：说明有几行都不影响，控件不会被顶到上面去。
+   文字和控件上下排时这条不起作用（各占一行），那一格里的对齐不变。
+   With the control beside the text, the control centres on the whole text block (title plus note): however many lines the note takes, the
+   control is never pushed to the top. Stacked, where each takes its own row, this does nothing and the alignment inside a cell is unchanged. */
+.ui-setrow { display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 480px); justify-content: start; align-items: center; gap: var(--s-2) var(--s-6); min-height: var(--h-touch); padding: var(--s-2) 0; }
 .ui-setrow--toggle .ui-switch { justify-self: start; }
-/* 名字和控件的第一行在同一条中线上：名字下面有说明时，说明往下挂，不把名字顶上去（审计第二轮 T1）
-   The name sits on its control's first line: a note under the name hangs below instead of lifting the name (audit round 2, T1) */
-.ui-setrow__label { min-width: 0; display: grid; align-content: start; gap: 2px; padding-top: calc((var(--h-md) - 1lh) / 2); }
-/* 开关占满名字对齐的那个 36 的格子：开关行和输入框行一样高，行距处处一样（审计第三轮 T1）
-   The switch takes the whole 36 slot the name is centred on, so a toggle row is as tall as a field row and the pitch is even (audit round 3, T1) */
-.ui-setrow--toggle .ui-switch { margin-block: calc((var(--h-md) - var(--switch-h)) / 2); }
+.ui-setrow__label { min-width: 0; display: grid; align-content: start; gap: 2px; }
 /* 字段名是「名称」角色：14 · 500 · ink（规范第 1 节）。Archivo 的 P 和后面的空格有字偶距，「GeoIP MMDB」「UDP 连接池」会挤成一团，
    和旁边的「DoH 连接池」隔得不一样：这里关掉字偶距、空格补 1 像素（审计第四轮 T2）
    Field names take the name role: 14 · 500 · ink (spec section 1). Archivo kerns P against a following space, so 「GeoIP MMDB」 and 「UDP 连接池」
@@ -358,18 +357,12 @@ a.ui-btn { text-decoration: none; }
    control full width, a switch still at the row's end (audit T3). The pane declares container: setrows. */
 @container setrows (max-width: 38rem) {
   .ui-setrow { grid-template-columns: minmax(0, 1fr); }
-  /* 上下排时名字在控件上面，不用再往下推；开关一行仍是上对齐：开关对着名字那一行，说明往下挂（审计第三轮 T3）
-     Stacked, the name sits above its control and needs no push; a toggle row stays top-aligned, the switch on the name's line and the note hanging below (audit round 3, T3) */
-  .ui-setrow__label { padding-top: 0; }
+  /* 开关一行仍是两栏：开关在行尾，和左边整块文字上下居中（见上面那条基础规则） / A toggle row keeps two columns: the switch at the row's end,
+     centred on the whole text block beside it by the base rule above */
   .ui-setrow--toggle { grid-template-columns: minmax(0, 1fr) auto; }
-  .ui-setrow--toggle .ui-switch { margin-block: calc((1lh - var(--switch-h)) / 2) 0; }
   .ui-setrow--toggle .ui-switch { justify-self: end; }
   /* 「默认」写在开关前面：所有开关都停在右边线上（审计 T6） / 默认 sits before the switch, so every switch ends on the right edge (audit T6) */
   .ui-setrow--toggle .ui-switch small { order: 0; }
-  /* 只有名字一行时，名字和开关在这一行里上下居中：上对齐会在 44 高的行里下面多出一截（审计第三轮 T3 复查）
-     With only the name's line, the name and switch centre in the row: top alignment would leave a slab under them in a 44-tall row (audit round 3, T3 re-check) */
-  .ui-setrow--toggle:not(:has(.ui-setrow__label > :nth-child(2))) { align-items: center; }
-  .ui-setrow--toggle:not(:has(.ui-setrow__label > :nth-child(2))) .ui-switch { margin-block: 0; }
 }
 
 /* ---------- 子项行：条件、动作、响应条件 ----------
@@ -668,12 +661,9 @@ a.ui-btn { text-decoration: none; }
 
 @media (max-width: 640px) {
   .ui-setrow { grid-template-columns: minmax(0, 1fr); }
-  .ui-setrow__label { padding-top: 0; }
   .ui-setrow--toggle { grid-template-columns: minmax(0, 1fr) auto; }
-  .ui-setrow--toggle .ui-switch { justify-self: end; margin-block: calc((1lh - var(--switch-h)) / 2) 0; }
+  .ui-setrow--toggle .ui-switch { justify-self: end; }
   .ui-setrow--toggle .ui-switch small { order: 0; }
-  .ui-setrow--toggle:not(:has(.ui-setrow__label > :nth-child(2))) { align-items: center; }
-  .ui-setrow--toggle:not(:has(.ui-setrow__label > :nth-child(2))) .ui-switch { margin-block: 0; }
   .ui-ph--stack { grid-template-columns: minmax(0, 1fr); }
   .ui-ph--stack .ui-ph__actions { justify-content: stretch; }
   .ui-ph--stack .ui-ph__actions > * { flex: 1; }
