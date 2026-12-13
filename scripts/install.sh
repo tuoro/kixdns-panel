@@ -1885,9 +1885,12 @@ render_kixdns_unit() {
     /^RestrictAddressFamilies=/ {
       line = $0
       families = substr(line, length("RestrictAddressFamilies=") + 1)
-      if (substr(families, 1, 1) != "~") {
+      count = split(families, items)
+      # 空值是「不限制」（systemd 把空值当成重置）：补上就反过来只剩 netlink，不能碰；放行名单里没有 AF_NETLINK 的才补
+      # An empty value is no restriction (systemd resets on it): appending would leave netlink alone, so it is left as it is;
+      # only an allow list without AF_NETLINK gains it
+      if (count > 0 && substr(families, 1, 1) != "~") {
         allowed = 0
-        count = split(families, items)
         for (i = 1; i <= count; i++) if (items[i] == "AF_NETLINK") allowed = 1
         if (!allowed) line = line " AF_NETLINK"
       }

@@ -499,10 +499,10 @@ printf '%s\n' "${rendered_unit/Environment=RUST_LOG=info,kixdns::engine::phases=
 assert_equals "$(plan_of upgrade true)" "binary=false unit=true restart=true" "旧的 RUST_LOG=info unit 升级时要替换并重启"
 
 # 仅更新面板时读的是已装的那份 unit：放行名单里没有 AF_NETLINK 的补上（旧安装重跑安装脚本也能读本机网卡上的地址），已经有的不重复，
-# 以 ~ 开头的禁止名单不动，没有这一行的不加
+# 以 ~ 开头的禁止名单不动，没有这一行的不加，空值（不限制）不补
 # A panel-only update reads the installed unit: an allow list without AF_NETLINK gains it (an older install re-run through the
 # installer can read the machine's own addresses too), one that already has it is not repeated, a deny list (starting with ~) stays
-# as it is, and a unit without the line gains none
+# as it is, a unit without the line gains none, and an empty value (no restriction) is left alone
 rendered_installed_unit() {
   (
     INSTALL_KIND=panel-only
@@ -525,6 +525,8 @@ assert_equals "$(rendered_installed_unit 'RestrictAddressFamilies=~AF_UNIX AF_IN
   "RestrictAddressFamilies=~AF_UNIX AF_INET AF_INET6" "以 ~ 开头的禁止名单不动"
 assert_equals "$(rendered_installed_unit 'ProtectSystem=strict' | grep -c '^RestrictAddressFamilies=')" \
   "0" "没有这一行的不加"
+assert_equals "$(rendered_installed_unit 'RestrictAddressFamilies=' | grep '^RestrictAddressFamilies=')" \
+  "RestrictAddressFamilies=" "空值是「不限制」，不能补成只剩 netlink"
 
 # ---------------------------------------------------------------------------
 # 端口 53 / Port 53
