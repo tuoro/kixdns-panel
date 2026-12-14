@@ -1,0 +1,218 @@
+# 临时工作流：复现 OpenWrt 验收容器里 logd 卡在 /proc/kmsg 上的问题，并验证把 /dev/null 盖上去以后不再卡。
+# 合并前删除。
+# Temporary workflow: reproduce logd getting stuck on /proc/kmsg in the OpenWrt acceptance container, and show that binding
+# /dev/null over it stops that. Delete before merging.
+name: kmsg race (temporary)
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/kmsg-race-repro.yml
+
+permissions:
+  contents: read
+
+jobs:
+  race:
+    name: ${{ matrix.arch }} on ${{ matrix.release }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # digest 和 build-panel.yml 的 openwrt-acceptance 一致 / The digests match openwrt-acceptance in build-panel.yml
+          - arch: x86_64
+            release: "24.10.8"
+            runner: ubuntu-24.04
+            image: openwrt/rootfs:x86-64-24.10.8@sha256:62b8bdaa417736a93cc770e5015118612f0b1c62385b1ae6e838af4357b225c4
+          - arch: arm64
+            release: "24.10.8"
+            runner: ubuntu-24.04-arm
+            image: openwrt/rootfs:armsr-armv8-24.10.8@sha256:f6dd33c1d9b7d6f1e0848f2fbb92b8d03fc9b425dc08c3574a44936b93133704
+    env:
+      IMAGE: ${{ matrix.image }}
+    steps:
+      # 给核实用：runner 上本来就有第二个读 /proc/kmsg 的进程吗
+      # For checking: does the runner already have a second reader of /proc/kmsg
+      - name: "Host: who reads /proc/kmsg"
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          echo "== processes whose fd points at /proc/kmsg =="
+          sudo find /proc/[0-9]*/fd -lname /proc/kmsg 2>/dev/null | while read -r fd; do
+            pid=${fd#/proc/}
+            pid=${pid%%/*}
+            printf 'fd=%s pid=%s comm=%s cmdline=%s\n' \
+              "${fd}" "${pid}" \
+              "$(cat "/proc/${pid}/comm" 2>/dev/null || echo '?')" \
+              "$(tr '\0' ' ' <"/proc/${pid}/cmdline" 2>/dev/null || echo '?')"
+          done
+          echo "== rsyslog =="
+          systemctl is-active rsyslog || true
+          sudo grep -n imklog /etc/rsyslog.conf 2>/dev/null || true
+          sudo grep -rn imklog /etc/rsyslog.d/ 2>/dev/null || true
+          echo "== sysctl =="
+          sysctl net.unix.max_dgram_qlen kernel.dmesg_restrict || true
+
+      # 两种模式各跑一遍：old 是 main 上的 /sbin/init，new 是这次修复的 sh 包装。
+      # The old mode is main's /sbin/init, the new one is this fix's sh wrapper.
+      - name: Race logd against /proc/kmsg in both modes
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          results="${RUNNER_TEMP}/kmsg-race.tsv"
+          : >"${results}"
+          reader_pid=''
+
+          stop_reader() {
+            if [[ -n ${reader_pid} ]]; then
+              sudo kill "${reader_pid}" 2>/dev/null || true
+              reader_pid=''
+            fi
+          }
+
+          cleanup() {
+            stop_reader
+            docker rm -f kmsg-old kmsg-new >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+
+          # 宿主机上再加一个消耗式读者：抢在 logd 前面把消息拿走，老模式才会卡住
+          # An extra consuming reader on the host: it takes messages before logd does, which is what makes the old mode hang
+          start_reader() {
+            sudo sh -c 'exec cat /proc/kmsg' >/dev/null 2>&1 &
+            sleep 1
+            reader_pid=$(sudo find /proc/[0-9]*/fd -lname /proc/kmsg 2>/dev/null |
+              sed 's#^/proc/\([0-9][0-9]*\)/fd/.*#\1#' |
+              while read -r pid; do
+                if [[ $(cat "/proc/${pid}/comm" 2>/dev/null || true) == cat ]]; then echo "${pid}"; fi
+              done | head -n 1)
+            echo "host reader: cat pid=${reader_pid:-none}"
+          }
+
+          wait_for_ubus() {
+            local name=$1 attempt=0
+            while (( attempt < 30 )); do
+              attempt=$((attempt + 1))
+              if timeout 10 docker exec "${name}" ubus call system board >/dev/null 2>&1; then
+                echo "${name}: ubus answered after about $((attempt * 2))s"
+                return 0
+              fi
+              sleep 2
+            done
+            echo "${name}: ubus did not answer within 60s"
+            return 1
+          }
+
+          # logd 在容器里的宿主机 pid / logd's host pid
+          logd_host_pid() {
+            docker top "$1" -eo pid,comm | awk '$2 == "logd" { print $1; exit }'
+          }
+
+          run_mode() {
+            local mode=$1 up=no stuck=no sent=0 seconds=0 logger_rc=-1 logger_seconds=0 start
+            local logd='' procd='' i=0
+            local -a command
+            if [[ ${mode} == new ]]; then
+              command=(/bin/sh -c 'mount -o bind /dev/null /proc/kmsg && exec /sbin/init')
+            else
+              command=(/sbin/init)
+            fi
+            start_reader
+            docker run -d --privileged --name "kmsg-${mode}" "${IMAGE}" "${command[@]}" >/dev/null
+            if wait_for_ubus "kmsg-${mode}"; then up=yes; fi
+            logd=$(logd_host_pid "kmsg-${mode}" || true)
+            echo "kmsg-${mode}: logd host pid=${logd:-none}"
+
+            if [[ ${mode} == new && ${up} == yes ]]; then
+              timeout 10 docker exec "kmsg-${mode}" sh -c '[ -c /proc/kmsg ] && echo /proc/kmsg is a character device' || true
+              if [[ -n ${logd} ]]; then sudo ls -l "/proc/${logd}/fd" || true; fi
+              timeout 10 docker exec "kmsg-${mode}" logger -t probe hello || true
+              sleep 1
+              timeout 10 docker exec "kmsg-${mode}" sh -c 'logread | grep probe' || true
+            fi
+
+            if [[ ${up} == yes && -n ${logd} ]]; then
+              start=${SECONDS}
+              while (( i < 5000 )); do
+                i=$((i + 1))
+                echo "<6>kmsg-race ${mode} ${i}" | sudo tee /dev/kmsg >/dev/null
+                sent=${i}
+                sleep 0.02
+                if [[ $(sudo cat "/proc/${logd}/wchan" 2>/dev/null || true) == syslog_print ]]; then
+                  # 停写 3 秒再看：还在 syslog_print 里睡，就是卡在等下一条宿主机内核消息
+                  # Stop writing for 3s and look again: still asleep in syslog_print means it waits for the next host message
+                  sleep 3
+                  if [[ $(sudo cat "/proc/${logd}/wchan" 2>/dev/null || true) == syslog_print ]]; then
+                    stuck=yes
+                    seconds=$((SECONDS - start))
+                    break
+                  fi
+                fi
+                if (( SECONDS - start >= 120 )); then
+                  break
+                fi
+              done
+              seconds=$((SECONDS - start))
+              if [[ ${stuck} == yes ]]; then
+                echo "kmsg-${mode}: logd stuck in syslog_print at message #${sent}, after ${seconds}s"
+                sudo cat "/proc/${logd}/stack" || true
+              else
+                echo "kmsg-${mode}: logd never slept in syslog_print (${sent} messages, ${seconds}s)"
+              fi
+              start=${SECONDS}
+              # 单引号里的循环是给容器里的 sh 展开的，不是这里的 shell / The loop in single quotes is expanded by the container's sh, not this shell
+              # shellcheck disable=SC2016
+              timeout 20 docker exec "kmsg-${mode}" sh \
+                -c 'i=1; while [ "$i" -le 100 ]; do logger -t race "x$i"; i=$((i + 1)); done' >/dev/null 2>&1 ||
+                logger_rc=$?
+              logger_seconds=$((SECONDS - start))
+              echo "kmsg-${mode}: logger loop exit=${logger_rc} after ${logger_seconds}s (124 means /dev/log took nothing)"
+              procd=$(docker inspect -f '{{.State.Pid}}' "kmsg-${mode}" 2>/dev/null || true)
+              if [[ -n ${procd} ]]; then
+                echo "kmsg-${mode}: procd host pid ${procd} wchan=$(sudo cat "/proc/${procd}/wchan" 2>/dev/null || true)"
+                sudo cat "/proc/${procd}/stack" || true
+              fi
+            fi
+
+            printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
+              "${mode}" "${up}" "${stuck}" "${sent}" "${seconds}" "${logger_rc}" "${logger_seconds}" >>"${results}"
+            echo "::notice::${mode}: up=${up} stuck=${stuck} sent=${sent} seconds=${seconds} logger_exit=${logger_rc} logger_seconds=${logger_seconds}"
+            stop_reader
+            docker rm -f "kmsg-${mode}" >/dev/null 2>&1 || true
+          }
+
+          run_mode old
+          run_mode new
+
+      # old 复现没复现都只报告；new 卡住、/dev/log 写不进去、或者容器起不来，说明修复不成立
+      # The old mode only reports, reproduced or not; the new one failing to come up, getting stuck, or not taking /dev/log
+      # means the fix does not hold
+      - name: Verdict
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          results="${RUNNER_TEMP}/kmsg-race.tsv"
+          column -t <"${results}" || true
+          field() {
+            awk -F'\t' -v mode="$1" -v n="$2" '$1 == mode { print $n; exit }' "${results}"
+          }
+          old_stuck=$(field old 3)
+          echo "old mode stuck=${old_stuck:-unknown} (only reported, never a failure)"
+          new_up=$(field new 2)
+          new_stuck=$(field new 3)
+          new_logger=$(field new 6)
+          if [[ -z ${new_up} || ${new_up} != yes ]]; then
+            echo "::error::the new mode container did not come up, so the fix cannot be judged"
+            exit 1
+          fi
+          if [[ ${new_stuck} == yes ]]; then
+            echo "::error::logd still got stuck on /proc/kmsg in the new mode"
+            exit 1
+          fi
+          if [[ ${new_logger} != 0 ]]; then
+            echo "::error::/dev/log took nothing in the new mode (logger loop exit ${new_logger})"
+            exit 1
+          fi
+          echo "new mode: logd never got stuck and /dev/log kept taking log lines; the fix holds"
