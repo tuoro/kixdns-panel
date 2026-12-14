@@ -40,7 +40,9 @@ jobs:
         run: |
           set -Eeuo pipefail
           echo "== processes whose fd points at /proc/kmsg =="
-          sudo find /proc/[0-9]*/fd -lname /proc/kmsg 2>/dev/null | while read -r fd; do
+          # 有进程在这之间退出时 find 会报错并退出 1，在管道里会打断整步：只是少列一个已经消失的进程
+          # find exits 1 when a process goes away mid-scan, which a pipeline would turn into a failed step: it just misses one
+          { sudo find /proc/[0-9]*/fd -lname /proc/kmsg 2>/dev/null || true; } | while read -r fd; do
             pid=${fd#/proc/}
             pid=${pid%%/*}
             printf 'fd=%s pid=%s comm=%s cmdline=%s\n' \
@@ -83,7 +85,7 @@ jobs:
           start_reader() {
             sudo sh -c 'exec cat /proc/kmsg' >/dev/null 2>&1 &
             sleep 1
-            reader_pid=$(sudo find /proc/[0-9]*/fd -lname /proc/kmsg 2>/dev/null |
+            reader_pid=$({ sudo find /proc/[0-9]*/fd -lname /proc/kmsg 2>/dev/null || true; } |
               sed 's#^/proc/\([0-9][0-9]*\)/fd/.*#\1#' |
               while read -r pid; do
                 if [[ $(cat "/proc/${pid}/comm" 2>/dev/null || true) == cat ]]; then echo "${pid}"; fi
@@ -112,7 +114,7 @@ jobs:
 
           run_mode() {
             local mode=$1 up=no stuck=no sent=0 seconds=0 logger_rc=-1 logger_seconds=0 start
-            local logd='' procd='' i=0
+            local logd='' procd='' i=0 logd_wchan='' extra=''
             local -a command
             if [[ ${mode} == new ]]; then
               command=(/bin/sh -c 'mount -o bind /dev/null /proc/kmsg && exec /sbin/init')
@@ -124,6 +126,17 @@ jobs:
             if wait_for_ubus "kmsg-${mode}"; then up=yes; fi
             logd=$(logd_host_pid "kmsg-${mode}" || true)
             echo "kmsg-${mode}: logd host pid=${logd:-none}"
+            # 开机就卡住时 ubus 不答：不管 up 不 up，先把 logd 和 procd 卡在哪打印出来
+            # A hang during boot leaves ubus unanswered: print where logd and procd sit, whether ubus came up or not
+            procd=$(docker inspect -f '{{.State.Pid}}' "kmsg-${mode}" 2>/dev/null || true)
+            if [[ -n ${logd} ]]; then
+              logd_wchan=$(sudo cat "/proc/${logd}/wchan" 2>/dev/null || true)
+              echo "kmsg-${mode}: logd wchan=${logd_wchan:-?}"
+              sudo cat "/proc/${logd}/stack" || true
+            fi
+            if [[ -n ${procd} ]]; then
+              echo "kmsg-${mode}: procd host pid ${procd} wchan=$(sudo cat "/proc/${procd}/wchan" 2>/dev/null || true)"
+            fi
 
             if [[ ${mode} == new && ${up} == yes ]]; then
               timeout 10 docker exec "kmsg-${mode}" sh -c '[ -c /proc/kmsg ] && echo /proc/kmsg is a character device' || true
@@ -162,6 +175,9 @@ jobs:
                 echo "kmsg-${mode}: logd never slept in syslog_print (${sent} messages, ${seconds}s)"
               fi
               start=${SECONDS}
+              # 先归 0：-1 只表示没跑成这一段，成功时下面不会给它赋值
+              # Zero it first: -1 only means this part did not run, a successful loop does not assign it again
+              logger_rc=0
               # 单引号里的循环是给容器里的 sh 展开的，不是这里的 shell / The loop in single quotes is expanded by the container's sh, not this shell
               # shellcheck disable=SC2016
               timeout 20 docker exec "kmsg-${mode}" sh \
@@ -178,7 +194,8 @@ jobs:
 
             printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
               "${mode}" "${up}" "${stuck}" "${sent}" "${seconds}" "${logger_rc}" "${logger_seconds}" >>"${results}"
-            echo "::notice::${mode}: up=${up} stuck=${stuck} sent=${sent} seconds=${seconds} logger_exit=${logger_rc} logger_seconds=${logger_seconds}"
+            if [[ ${up} != yes ]]; then extra=" logd_wchan=${logd_wchan:-none}"; fi
+            echo "::notice::${mode}: up=${up} stuck=${stuck} sent=${sent} seconds=${seconds} logger_exit=${logger_rc} logger_seconds=${logger_seconds}${extra}"
             stop_reader
             docker rm -f "kmsg-${mode}" >/dev/null 2>&1 || true
           }
