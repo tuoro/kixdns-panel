@@ -189,7 +189,17 @@ config defaults
 	option forward 'ACCEPT'
 UCI
   docker network create --subnet "${SUBNET}.0/24" --gateway "${HOST_ADDRESS}" "${NETWORK}" >/dev/null
-  docker create --name "${NAME}" --network "${NETWORK}" --ip "${WAN_ADDRESS}" --privileged "${IMAGE}" /sbin/init >/dev/null
+  # 盖上 /proc/kmsg：--privileged 下容器里的 /proc/kmsg 就是宿主机的，logd 读到的是宿主机内核消息；宿主机上还有别的读者时，
+  # 消息会在 logd 查到可读和真正读之间被拿走，logd 就卡在读上等下一条，/dev/log 没人收，procd 写日志卡住、ubus 全超时
+  # （2026-11 以来偶发的卡死）。容器里 procd 不重新挂 /proc，所以 exec init 之前盖的一直有效；盖成 /dev/null 以后 logd 只是
+  # 收不到内核消息。mount 失败就别起 init：容器退出，「procd 和 ubus 起来」那一步会明确失败
+  # Cover /proc/kmsg: with --privileged the container's /proc/kmsg is the host's, so logd reads the host's kernel messages; another
+  # reader on the host can take a message between logd's check and its read, and logd then sleeps until the next host message,
+  # /dev/log goes unread, procd blocks writing a log line and every ubus call times out (the hangs since 2026-11). procd does not
+  # remount /proc in a container, so what is mounted before exec init stays; with /dev/null logd only misses kernel messages. Do
+  # not start init when the mount fails: the container exits and the procd and ubus step fails outright
+  docker create --name "${NAME}" --network "${NETWORK}" --ip "${WAN_ADDRESS}" --privileged "${IMAGE}" \
+    /bin/sh -c 'mount -o bind /dev/null /proc/kmsg && exec /sbin/init' >/dev/null
   docker cp "${WORK}/network" "${NAME}:/etc/config/network"
   docker cp "${WORK}/firewall" "${NAME}:/etc/config/firewall"
   docker start "${NAME}" >/dev/null
