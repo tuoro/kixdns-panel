@@ -1,4 +1,4 @@
-import { defineConfig } from 'vitest/config'
+import { configDefaults, defineConfig } from 'vitest/config'
 import vue from '@vitejs/plugin-vue'
 
 export default defineConfig({
@@ -20,6 +20,10 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
-    exclude: ['e2e/**'],
+    // 写了 exclude 就会顶掉默认值，所以把默认的 node_modules、.git 接回来；不然依赖包里自带的 *.spec.ts
+    // （比如 Playwright 1.66 的示例模板）会被当成单元测试跑
+    // Setting exclude replaces the defaults, so node_modules and .git are added back; otherwise a *.spec.ts shipped
+    // inside a dependency (such as Playwright 1.66's example templates) runs as a unit test
+    exclude: [...configDefaults.exclude, 'e2e/**'],
   },
 })
