@@ -19,17 +19,17 @@
     "@fontsource/archivo": "^5.3.0",
     "@fontsource/ibm-plex-mono": "^5.3.0",
     "@lezer/highlight": "^1.2.5",
-    "@lucide/vue": "^1.90.0",
-    "vue": "^3.5.47",
-    "vue-router": "^5.7.1"
+    "@lucide/vue": "^1.94.0",
+    "vue": "^3.5.48",
+    "vue-router": "^5.7.6"
   },
   "devDependencies": {
-    "@playwright/test": "^1.66.0",
+    "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
-    "@vitejs/plugin-vue": "^6.1.1",
+    "@vitejs/plugin-vue": "^6.1.2",
     "typescript": "~6.0.3",
-    "vite": "^8.4.1",
+    "vite": "^8.4.4",
     "vitest": "^5.1.1",
-    "vue-tsc": "^3.4.0"
+    "vue-tsc": "^3.4.3"
   }
 }
