@@ -23,7 +23,7 @@ hyper-util = { version = "0.1", features = ["tokio"] }
 hickory-proto = "0.26"
 idna = "1"
 ipnet = "2"
-maxminddb = "0.33"
+maxminddb = "0.34"
 regex = "1"
 regex-syntax = "0.8"
 # 连外网的 TLS：rustls 加 ring（rustls-no-provider 加下面的 rustls），只认 webpki-root-certs 的 Mozilla 根证书，见 src/http_client.rs
